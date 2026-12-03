@@ -4,7 +4,7 @@ const AqarakCloud = (() => {
  const canon=x=>JSON.stringify(x,(_k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
  const payload=db=>{const copy=JSON.parse(JSON.stringify(db));delete copy.warehouse;return copy;};
  function make({fetcher=fetch,storage=sessionStorage,status=()=>{},readDb,applyDb,refreshView=()=>{},canRefresh=()=>true}) {
- let session=null, revision=-1, baseline="", queued=null, running=null, conflict=false, refreshing=null, pulling=false;
+ let session=null, revision=-1, baseline="", queued=null, running=null, conflict=false, refreshing=null, pulling=false, sessionEpoch=0;
  const sessionKey="aqarak-cloud-auth-v1";
  const setSession=s=>{session=s;try{s?storage.setItem(sessionKey,JSON.stringify(s)):storage.removeItem(sessionKey)}catch{}};
  async function request(path,{body,access}={}) {
@@ -15,29 +15,29 @@ const AqarakCloud = (() => {
  async function fresh(){
  if(!session)throw Error("سجل الدخول أولاً");
  if(session.expires_at>Date.now()/1000+45)return session.access_token;
- if(!refreshing)refreshing=(async()=>{const data=await request("/auth/v1/token?grant_type=refresh_token",{body:{refresh_token:session.refresh_token}});setSession({...session,...data,expires_at:data.expires_at||Math.floor(Date.now()/1000)+data.expires_in});return session.access_token})().finally(()=>refreshing=null);
+ if(!refreshing){const epoch=sessionEpoch,old=session;refreshing=(async()=>{const data=await request("/auth/v1/token?grant_type=refresh_token",{body:{refresh_token:old.refresh_token}});if(epoch!==sessionEpoch||!session)throw Error("Session changed");setSession({...old,...data,expires_at:data.expires_at||Math.floor(Date.now()/1000)+data.expires_in});return session.access_token})().finally(()=>refreshing=null);}
  return refreshing;
  }
  async function rpc(name,body){return request("/rest/v1/rpc/"+name,{body,access:await fresh()})}
  async function pull(force=false){
  if(!session||pulling||running||queued||conflict)return false;
- pulling=true;try{
+ const epoch=sessionEpoch;pulling=true;try{
  const data=await rpc("aqarak_demo_read",{p_revision:force?-1:revision});
  if(!data||!Number.isSafeInteger(data.revision))throw Error("رد غير صالح");
- if(queued||running||conflict)return false;
+ if(epoch!==sessionEpoch||!session||queued||running||conflict)return false;
  if(data.payload){if(!force&&!canRefresh())return false;applyDb(data.payload);baseline=canon(payload(readDb()));revision=data.revision;refreshView();}else revision=data.revision;
  status("synced","متزامن مع قاعدة البيانات · الإصدار "+revision);return true;
  }finally{pulling=false}
  }
  async function login(username,password){
- if(running||queued)throw Error("احفظ التغييرات أولاً");
+ if(running||queued||pulling||refreshing)throw Error("انتظر اكتمال العملية الحالية");
  const u=String(username).trim().toLowerCase();
  if(!/^[a-z0-9_.-]{3,40}$/.test(u))throw Error("اسم مستخدم غير صالح");
  const data=await request("/auth/v1/token?grant_type=password",{body:{email:"aqarak-"+u+"@example.com",password}});
  const meta=data.user?.app_metadata;
  if(meta?.aqarak_demo!==true||meta?.aqarak_username!==u)throw Error("الحساب غير مفعّل في عقارك");
- setSession({access_token:data.access_token,refresh_token:data.refresh_token,expires_at:data.expires_at||Math.floor(Date.now()/1000)+data.expires_in,username:u,role:meta.aqarak_role});
- revision=-1;baseline="";conflict=false;try{await pull(true)}catch(e){setSession(null);throw e}return {token:u,role:meta.aqarak_role};
+ sessionEpoch++;setSession({access_token:data.access_token,refresh_token:data.refresh_token,expires_at:data.expires_at||Math.floor(Date.now()/1000)+data.expires_in,username:u,role:meta.aqarak_role});
+ revision=-1;baseline="";conflict=false;try{if(!await pull(true))throw Error("فشل تحميل البيانات");}catch(e){setSession(null);throw e}return {token:u,role:meta.aqarak_role};
  }
  function changed(){
  if(!session||revision<0)return;
@@ -66,7 +66,7 @@ const AqarakCloud = (() => {
  async function restore(){
  let saved;try{saved=JSON.parse(storage.getItem(sessionKey)||"null")}catch{}
  if(!saved?.access_token||!saved?.refresh_token)return null;
- setSession(saved);try{await pull(true);return {token:saved.username,role:saved.role}}catch(e){setSession(null);throw e}
+ sessionEpoch++;setSession(saved);try{if(!await pull(true))throw Error("فشل تحميل البيانات");return {token:saved.username,role:saved.role}}catch(e){setSession(null);throw e}
  }
  async function catalog(){
  const data=await request("/rest/v1/aqarak_demo_catalog?id=eq.1&select=revision,payload");
@@ -74,10 +74,10 @@ const AqarakCloud = (() => {
  }
  async function logout(){
  await flush();
- if(session){try{await request("/auth/v1/logout",{body:{},access:await fresh()})}catch{}}
- setSession(null);revision=-1;baseline="";queued=null;conflict=false;
+ const old=session;sessionEpoch++;setSession(null);
+ if(old){try{await request("/auth/v1/logout",{body:{},access:old.access_token})}catch{}}revision=-1;baseline="";queued=null;conflict=false;
  }
- async function discard(){if(running)throw Error("انتظر انتهاء الحفظ");queued=null;conflict=false;await pull(true)}
+ async function discard(){if(running||pulling)throw Error("انتظر انتهاء العملية");const previous=queued,wasConflict=conflict;queued=null;conflict=false;try{if(!await pull(true))throw Error("تعذر استعادة البيانات")}catch(e){queued=previous;conflict=wasConflict;status(conflict?"conflict":"error","لم تتم الاستعادة؛ تغييراتك ما زالت محفوظة مؤقتًا.");throw e}}
  return {login,restore,catalog,changed,flush,pull,logout,discard,pending:()=>queued?.next||null,hasPending:()=>!!(queued||running||conflict),isSignedIn:()=>!!session,revision:()=>revision};
  }
  return {make,canon,payload};
