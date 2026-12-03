@@ -1,0 +1,11 @@
+EstateFlow | market-calibrated demo | 2026-12-03
+All 480 records are synthetic. They are not active listings or certified valuations. Prices are modeled using area, type, size and condition. Residential apartment anchors use sampled asking-price data; places not covered and houses, shops, offices and land use approximate modeled assumptions, not verified market estimates. Rent is monthly; the historical sale/rent deal prices and commission/payment ratios are recalculated only for demo seed rows. Sale 2%, rent 50% of one month retained as original demo assumptions, not statutory rates.
+Sources consulted:
+https://hagzi.jo/property-market-insights
+https://dawarna.com/buy/
+https://zalloum.com/amman-properties
+https://jo.opensooq.com/ar/إربد/عقارات/شقق-للبيع
+https://jo.opensooq.com/ar/الزرقاء/الزرقاء-الجديدة/عقارات/شقق-للايجار
+Visuals: 72 original local SVG architectural illustrations inspired by Jordanian building styles. Not photographs or exact addresses. A subset of cards links to external examples for their area/type (Edraj, Specialized Leasing Company, OpenSooq), rather than copying them or misrepresenting actual listed properties. The examples are external, may change and are not affiliated with this demo. Replace with authorized property photos for real office usage.
+The previous browser storage key is kept. On first upgrade, unchanged original demo records and associated unchanged demo deals/payment amounts are updated. User-edited or newly created records are not automatically repriced. Browser storage remains local.
+External photo previews may be opened explicitly from the example button, where matching source examples are available. They are separate from property records and not presented as the listed homes. Network access and reuse rights are not verified.

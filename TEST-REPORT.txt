@@ -1,0 +1,11 @@
+AQARAK PRO — Local verification
+- JavaScript syntax: node --check passed.
+- Chromium browser simulation (set_content, emulated local/session storage, blocked network): 5/5 seed accounts signed in, all their permitted internal pages opened, no uncaught JS page errors observed.
+- Seed before tests: 480 properties, 170 deals, 141 customer payments, 5 accounts.
+- Manager: commission policy form, CRM stage and notes, sales target creation, expense creation, analytics panels and printable contract dialog checked.
+- Employee: finance access denied, own commission ledger scoped, sale 100000 JD generated 2000 total / 600 employee / 1400 office.
+- Accountant: collected 1000 JD; eligible employee share 300 JD; payout 200 JD leaves 100 JD; payout 101 rejected. Insights access denied.
+- Customer: max-price filter, comparison and detail dialog; new registration with password confirmation and consent succeeded.
+- Mobile 390px: no document-width overflow on login, registration and customer portal tested.
+- Previews generated with bundled fallback illustrations; remote images, Netlify deployment, service worker install, real printing/downloads, file upload, encrypted backups and physical mobile devices not end-to-end verified.
+- Remaining production limitations: see README.txt. No live data or real money involved.
