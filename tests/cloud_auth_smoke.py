@@ -1,0 +1,49 @@
+"""Real Supabase demo authentication and read-only REST checks, without printing credentials or tokens."""
+import json,re,urllib.request,urllib.error
+from pathlib import Path
+root=Path(__file__).resolve().parents[1]
+js=(root/"aqarak-cloud.js").read_text()
+base,key=re.search(r'const base="([^"]+)", key="([^"]+)"',js).groups()
+html=(root/"index.html").read_text()
+start=html.index("const seed=")+len("const seed=")
+seed=json.JSONDecoder().raw_decode(html[start:])[0]
+def req(path,body=None,token=None):
+    h={"apikey":key,"Content-Type":"application/json"}
+    if token:h["Authorization"]="Bearer "+token
+    data=None if body is None else json.dumps(body).encode()
+    try:
+        with urllib.request.urlopen(urllib.request.Request(base+path,data=data,headers=h),timeout=25) as r:
+            raw=r.read()
+            return json.loads(raw) if raw else None
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"{path.split('?')[0]} HTTP {e.code}") from None
+catalog=req("/rest/v1/aqarak_demo_catalog?id=eq.1&select=revision,payload")
+assert catalog and "properties" in catalog[0]["payload"]
+print("PASS public catalog HTTPS",flush=True)
+failures=[]
+for role in ["manager","employee","accountant","admin","customer"]:
+    account=next(a for a in seed["accounts"] if a["role"]==role and a["username"]==role and a["active"])
+    session=None
+    try:
+        session=req("/auth/v1/token?grant_type=password",{"email":"aqarak-"+account["username"]+"@example.com","password":account["password"]})
+        token=session["access_token"]
+        meta=session["user"]["app_metadata"]
+        assert meta["aqarak_demo"] is True and meta["aqarak_username"]==account["username"] and meta["aqarak_role"]==role
+        print(f"PASS {role} password authentication",flush=True)
+        data=req("/rest/v1/rpc/aqarak_demo_read",{"p_revision":-1},token)
+        assert isinstance(data["revision"],int) and data["revision"]>=0 and isinstance(data["payload"],dict)
+        unchanged=req("/rest/v1/rpc/aqarak_demo_read",{"p_revision":data["revision"]},token)
+        assert isinstance(unchanged["revision"],int)
+        print(f"PASS {role} cloud read",flush=True)
+        # An impossible revision must be rejected before any update.
+        result=req("/rest/v1/rpc/aqarak_demo_commit",{"p_expected_revision":-1,"p_payload":data["payload"]},token)
+        assert result["conflict"] is True and result["revision"]>=0
+        print(f"PASS {role} stale revision rejected",flush=True)
+    except Exception as e:
+        failures.append((role,type(e).__name__,str(e) if isinstance(e,RuntimeError) else "assertion or transport failed"))
+    finally:
+        if session and session.get("access_token"):
+            try:req("/auth/v1/logout",{},session["access_token"])
+            except Exception:pass
+for role,kind,reason in failures:print(f"FAIL {role}: {kind}: {reason}",flush=True)
+assert not failures,f"{len(failures)} role checks failed"
