@@ -107,7 +107,7 @@ body{background:var(--paper);color:var(--ink);font-family:Tahoma,Arial,sans-seri
 #app:has(>nav.cw-nav)>header{padding:9px 12px;position:sticky;top:0;gap:6px;flex-wrap:wrap}
 #app:has(>nav.cw-nav)>main{padding:14px 12px 120px}
 #app>nav.cw-nav,#app>nav.cw-nav.cw-collapsed{display:none;position:fixed;inset:auto 10px calc(76px + env(safe-area-inset-bottom)) 10px;max-height:60dvh;z-index:60;border-radius:14px;box-shadow:0 10px 40px #102b3940}
-#app>nav.cw-nav.expanded{display:flex}
+#app>nav.cw-nav.expanded,#app>nav.cw-nav.cw-collapsed.expanded{display:flex}
 #app:has(>nav.cw-nav)>.mobilebar{display:flex!important;position:fixed;bottom:0;left:0;right:0;z-index:65;padding-bottom:env(safe-area-inset-bottom);width:100%}
 #app:has(>nav.cw-nav)>.mobilebar button{flex:1;min-width:0;padding:7px 2px}
 #app:has(>nav.cw-nav)>.mobilebar small{font-size:10px;white-space:normal}
@@ -210,7 +210,20 @@ function aqCrmEdit(id){aqGuard('manager','employee');let c=aqCrmRows().find(c=>c
 function aqMatchRows(c){return db.properties.filter(p=>p.status==='available'&&p.offer===c.offer&&(!c.budget||p.price<=c.budget)).map(p=>({...p,rank:(c.area&&p.area.includes(c.area)?100:0)+(c.budget?Math.max(0,30-Math.abs(p.price-c.budget)/c.budget*30):0)})).sort((a,b)=>b.rank-a.rank||a.price-b.price)}
 function aqMatch(id){aqGuard('manager','employee');let c=by('customers',id);if(!c)return;const rows=aqMatchRows(c).slice(0,12);aqShow('عقارات تناسب '+c.name,`<p class="muted">الطلب: ${tr(c.offer)} · الميزانية: ${money(c.budget)} · المنطقة المفضلة: ${E(c.area||'أي منطقة')}</p>${table(rows,[['title','العقار'],['area','المنطقة'],['price','السعر',money],['size','المساحة']])}`)}
 function aqCrm(m){let q=document.querySelector('#aq-crm-q')?.value||'';let rows=aqCrmRows().filter(c=>(c.name+' '+c.phone).includes(q));m.innerHTML=aqHeader('CRM · متابعة العملاء','إدارة مراحل العملاء والمكالمات والتذكيرات والاقتراحات.','<button onclick="openForm(\'customer\')">+ عميل</button>')+`<div class="toolbar"><input id="aq-crm-q" value="${E(q)}" placeholder="بحث باسم العميل أو هاتفه"><button onclick="aqCrm(document.querySelector('#main'))">بحث</button></div>`+aqMetrics([['العملاء',rows.length],['قيد التفاوض',rows.filter(x=>x.stage==='تفاوض').length],['متابعة مستحقة',rows.filter(x=>x.follow&&x.follow<=day()).length],['تم الإغلاق',rows.filter(x=>x.stage==='تم الإغلاق').length]])+`<div class="aq-pipeline">${aqStages.map(st=>{let leads=rows.filter(c=>c.stage===st);return `<section class="aq-stage"><h3><span>${leads.length}</span>${st}</h3><div class="aq-stage-list">${leads.length?leads.map(c=>`<div class="aq-lead"><b>${E(c.name)}</b><small>${E(c.phone)} · ${money(c.budget)}</small>${c.follow?`<p class="aq-sub">متابعة ${E(c.follow)}</p>`:''}<div class="aq-actions"><button onclick="aqCrmEdit(${c.id})">متابعة</button><button class="secondary" onclick="aqMatch(${c.id})">مطابقة</button></div></div>`).join(''):`<div class="aq-stage-empty">لا توجد سجلات في هذه المرحلة</div>`}</div></section>`}).join('')}</div>`}
-function aqShiftMonth(delta){let [y,m]=aqMonth.split('-').map(Number);let d=new Date(y,m-1+delta,1);aqMonth=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');aqCalendar(document.querySelector('#main'))}
+let aqMonth=day().slice(0,7);
+function aqCalendar(m){
+ aqGuard('manager','employee');
+ const [y,mon]=aqMonth.split('-').map(Number),first=new Date(y,mon-1,1),days=new Date(y,mon,0).getDate(),today=day();
+ const appointments=db.appointments.filter(a=>String(a.date||'').slice(0,7)===aqMonth);
+ const cells=Array.from({length:first.getDay()},()=>'<div aria-hidden="true"></div>');
+ for(let d=1;d<=days;d++){
+  const date=aqMonth+'-'+String(d).padStart(2,'0'),rows=appointments.filter(a=>String(a.date).slice(0,10)===date);
+  cells.push('<div class="aq-day'+(date===today?' today':'')+'"><b>'+d+'</b>'+ (rows.length?'<small>'+rows.length+' معاينة</small>':'')+'</div>');
+ }
+ m.innerHTML=aqHeader('تقويم المعاينات','عرض المواعيد حسب الشهر.','<button onclick="openForm(\'appointment\')">+ معاينة</button>')+
+ '<div class="card"><div class="aq-actions"><button class="secondary" onclick="aqShiftMonth(-1)">الشهر السابق</button><b>'+E(aqMonth)+'</b><button class="secondary" onclick="aqShiftMonth(1)">الشهر التالي</button></div><div class="aq-calendar">'+['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'].map(x=>'<small>'+x+'</small>').join('')+cells.join('')+'</div></div><div class="card"><h2>معاينات الشهر ('+appointments.length+')</h2>'+table(appointments,[['date','التاريخ'],['title','العقار'],['customer','العميل'],['status','الحالة',tr]])+'</div>';
+}
+function aqShiftMonth(delta){let [y,m]=aqMonth.split('-').map(Number);let d=new Date(y,m-1+delta,1);aqMonth=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');render()}
 function aqDoc(title,body){if(modal.open)modal.close();modal.innerHTML=`<article class="aq-print"><img src="assets/logo-mark.svg" alt="عقارك"><p>AQARAK | عقارك</p><h2>${E(title)}</h2>${body}<p class="muted">نموذج تجريبي غير معتمد قانونيًا · ${E(day())}</p></article><div class="aq-actions aq-noprint"><button onclick="window.print()">طباعة / حفظ PDF</button><button class="secondary" onclick="modal.close()">إغلاق</button></div>`;modal.showModal()}
 function aqContract(id,kind='contract'){aqGuard('manager','employee','accountant');let d=by('deals',id);if(!d)throw Error('صفقة غير موجودة');const p=by('properties',d.property_id),c=by('customers',d.customer_id),o=by('owners',p?.owner_id);if(!p||!c)throw Error('بيانات ناقصة');aqDoc(kind==='broker'?'اتفاقية وساطة وعمولة #'+id:`عقد ${tr(d.kind)} #${id}`,`<p>العميل: ${E(c.name)} · ${E(c.phone)}</p><p>العقار: ${E(p.title)} · ${E(p.area)} · ${p.size} م²</p><p>المالك: ${E(o?.name||'—')}</p><p>قيمة ${d.kind==='rent'?'الإيجار الشهري':'البيع'}: ${money(d.amount)}</p><p>عمولة الوساطة الإجمالية: ${money(d.commission)}</p><p>تاريخ الصفقة: ${E(d.date)} ${d.kind==='rent'?' · نهاية العقد: '+E(d.end_date||'—'):''}</p><p>توقيع الأطراف: ________________________</p>`)}
 function aqReceipt(kind,id){aqGuard('manager','accountant');let p=by(kind==='receipt'?'payments':kind==='payout'?'payouts':'expenses',id);if(!p)throw Error('سند غير موجود');let d=by('deals',p.deal_id);let who=kind==='receipt'?by('customers',d?.customer_id)?.name:kind==='payout'?by('accounts',p.employee_id)?.name:p.name;aqDoc((kind==='receipt'?'سند قبض':kind==='payout'?'سند صرف عمولة':'سند مصروف')+' #'+id,`<p>الاسم: ${E(who||'—')}</p><p>المبلغ: ${money(p.amount)}</p><p>التاريخ: ${E(p.date)}</p><p>المرجع: ${E(d?.title||p.category||'—')}</p><p>التوقيع: __________________</p>`)}
@@ -380,11 +393,12 @@ function cwPageTables(){
   const bar=document.createElement('div');bar.className='cw-page-tools';
   const prev=document.createElement('button'),next=document.createElement('button'),info=document.createElement('span');
   prev.type=next.type='button';prev.className=next.className='secondary';prev.textContent='السابق';next.textContent='التالي';info.setAttribute('role','status');
-  const update=()=>{rows.forEach((row,i)=>row.hidden=i<p*size||i>=(p+1)*size);prev.disabled=p===0;next.disabled=p>=limit-1;info.textContent=(p*size+1)+'–'+Math.min(rows.length,(p+1)*size)+' من '+rows.length};
-  prev.onclick=()=>{if(p>0){p--;update()}};next.onclick=()=>{if(p<limit-1){p++;update()}};
+  let query='';const matched=()=>rows.filter(row=>row.textContent.toLowerCase().includes(query));const update=()=>{const active=matched(),pages=Math.max(1,Math.ceil(active.length/size));p=Math.min(p,pages-1);const visible=new Set(active.slice(p*size,(p+1)*size));rows.forEach(row=>row.hidden=!visible.has(row));prev.disabled=p===0;next.disabled=p>=pages-1;info.textContent=active.length?(p*size+1)+'–'+Math.min(active.length,(p+1)*size)+' من '+active.length:'لا توجد نتائج'};tableEl.cwFilter=q=>{query=q;p=0;update()};
+  prev.onclick=()=>{if(p>0){p--;update()}};next.onclick=()=>{if(!next.disabled){p++;update()}};
   bar.append(prev,info,next);wrap.after(bar);update();
  }
 }
+const cwOriginalFilterRecords=filterRecords;filterRecords=function(q){cwOriginalFilterRecords(q);const query=q.trim().toLowerCase();for(const t of app.querySelectorAll('#main .tablewrap table'))if(t.cwFilter)t.cwFilter(query)};
 const cwObserver=new MutationObserver(()=>cwPageTables());cwObserver.observe(app,{childList:true,subtree:true});
 function cwApplyCustomer(){
  const store=app.querySelector('.storefront'),list=store?.querySelector('#store-list');if(!list)return;
