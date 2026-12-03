@@ -1,0 +1,54 @@
+"""Browser tests against the exact Git checkout; no production writes."""
+from pathlib import Path
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+import threading, json
+from playwright.sync_api import sync_playwright
+ROOT=Path(__file__).resolve().parents[1]
+import os
+os.chdir(ROOT)
+server=ThreadingHTTPServer(("127.0.0.1",0),SimpleHTTPRequestHandler)
+threading.Thread(target=server.serve_forever,daemon=True).start()
+url=f"http://127.0.0.1:{server.server_port}/"
+roles=["manager","employee","accountant","admin","customer"]
+# Stub only the cloud transport. Actual page, seed, views, navigation and CSS are unmodified.
+stub="""window.AqarakCloud={make(opts){let signed=false;return {
+restore:async()=>null,catalog:async()=>({revision:1,payload:{properties:[],areas:[],documents:[]}}),
+login:async()=>{throw Error('Use isolated browser test session')},
+isSignedIn:()=>signed,hasPending:()=>false,changed:()=>{},flush:async()=>{},pull:async()=>true,
+logout:async()=>{},pending:()=>null,
+_testLogin(r){signed=true;const a=db.accounts.find(x=>x.role===r&&x.active);if(!a)throw Error('missing demo account');db=structuredClone(aqInitial);refreshRelations();etl();token=a.username;role=r;page='home';return load()}
+}}}"""
+with sync_playwright() as p:
+ browser=p.chromium.launch()
+ for width,height in [(1440,900),(390,844),(360,800)]:
+  for role in roles:
+   context=browser.new_context(viewport={"width":width,"height":height},service_workers="block")
+   page=context.new_page()
+   errors=[]
+   page.on("pageerror",lambda e: errors.append(str(e)))
+   page.route("**/aqarak-cloud.js",lambda route:route.fulfill(status=200,content_type="application/javascript",body=stub))
+   page.route("https://**/*",lambda route:route.abort())
+   page.goto(url,wait_until="domcontentloaded")
+   page.locator("#login").wait_for()
+   page.evaluate("(r)=>aqCloud._testLogin(r)",role)
+   if role=="customer":
+    page.locator(".cw-customer-nav").wait_for()
+    for key in ["explore","favorites","requests","account","home"]:
+     page.locator(f'.cw-customer-nav button[data-section="{key}"]').click()
+     assert page.locator(f'.cw-customer-nav button[data-section="{key}"]').get_attribute("aria-current")=="page"
+   else:
+    page.locator(".cw-nav",).wait_for(state="attached")
+    if width<=850:
+     page.locator(".mobilebar button").last.click()
+     assert page.locator(".cw-nav").is_visible()
+    for dest in page.evaluate("rolePages[role]"):
+     page.evaluate("(k)=>go(k)",dest)
+     assert page.evaluate("page")==dest, (role,dest)
+     assert page.locator("#main").count()==1
+    page.evaluate("go('home')")
+   assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2"),f"Horizontal overflow {role} {width}"
+   assert not errors,(role,width,errors)
+   print(f"PASS {role} {width}x{height}",flush=True)
+   context.close()
+ browser.close()
+server.shutdown()
