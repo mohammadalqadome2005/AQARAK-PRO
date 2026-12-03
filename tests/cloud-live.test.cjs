@@ -7,7 +7,9 @@ const src=fs.readFileSync('aqarak-cloud.js','utf8');
 const html=fs.readFileSync('index.html','utf8');
 const base=src.match(/const base="([^"]+)"/)[1];
 const key=src.match(/key="(sb_publishable_[^"]+)"/)[1];
-const seed=JSON.parse(html.slice(html.indexOf('const seed=')+11,html.indexOf(';let db;')));
+const fixture=html.match(/const seed=(\{[\s\S]*?\});let db(?:=|;)/);
+if(!fixture)throw Error('Demo fixture not found');
+let seed;try{seed=JSON.parse(fixture[1])}catch{throw Error('Demo fixture is not valid JSON')}
 const roles=['admin','manager','employee','accountant','customer'];
 const req=async(path,body,token)=>{
  const res=await fetch(base+path,{method:body===undefined?'GET':'POST',headers:{apikey:key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(20000)});
