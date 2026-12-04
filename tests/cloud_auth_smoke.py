@@ -4,9 +4,9 @@ from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 js=(root/"aqarak-cloud.js").read_text()
 base,key=re.search(r'const base="([^"]+)", key="([^"]+)"',js).groups()
-html=(root/"index.html").read_text()
-start=html.index("const seed=")+len("const seed=")
-seed=json.JSONDecoder().raw_decode(html[start:])[0]
+import os
+accounts=json.loads(os.environ.get("AQARAK_TEST_ACCOUNTS","{}"))
+assert set(accounts)=={"manager","employee","accountant","admin","customer"},"Configure private AQARAK_TEST_ACCOUNTS CI secret for all five roles"
 def req(path,body=None,token=None):
     h={"apikey":key,"Content-Type":"application/json"}
     if token:h["Authorization"]="Bearer "+token
@@ -22,10 +22,10 @@ assert catalog and "properties" in catalog[0]["payload"]
 print("PASS public catalog HTTPS",flush=True)
 failures=[]
 for role in ["manager","employee","accountant","admin","customer"]:
-    account=next(a for a in seed["accounts"] if a["role"]==role and a["username"]==role and a["active"])
+    account=accounts[role]
     session=None
     try:
-        session=req("/auth/v1/token?grant_type=password",{"email":"aqarak-"+account["username"]+"@example.com","password":account["password"]})
+        session=req("/auth/v1/token?grant_type=password",{"email":account["email"],"password":account["password"]})
         token=session["access_token"]
         meta=session["user"]["app_metadata"]
         assert meta["aqarak_demo"] is True and meta["aqarak_username"]==account["username"] and meta["aqarak_role"]==role
