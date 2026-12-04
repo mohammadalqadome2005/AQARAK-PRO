@@ -1,7 +1,7 @@
 """Browser tests against the exact Git checkout; no production writes."""
 from pathlib import Path
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
-import threading, json, re
+import threading, json, re, time
 from playwright.sync_api import sync_playwright, expect
 ROOT=Path(__file__).resolve().parents[1]
 import os
@@ -87,7 +87,13 @@ with sync_playwright() as p:
     page.locator(".register-card button[onclick='login()']").click()
     page.locator("#login").wait_for()
     print(f"PASS glass login and signup {width}x{height}",flush=True)
+   # Measure rendering on the isolated fixture; excludes real network/auth latency.
+   started=time.perf_counter()
    page.evaluate("(r)=>aqCloud._testLogin(r)",role)
+   page.locator(".v3-dashboard" if role!="customer" else ".v3-store-filters").wait_for()
+   elapsed=round((time.perf_counter()-started)*1000)
+   assert elapsed<5000,(role,width,"workspace render budget",elapsed)
+   print(f"PERF workspace {role} {width}x{height}: {elapsed}ms",flush=True)
    assert page.locator('link[href="./assets/premium-v3.css"]').count()==1
    assert page.locator('script[src="./assets/premium-v3.js"]').count()==1
    if role!="customer":
@@ -113,6 +119,13 @@ with sync_playwright() as p:
     assert page.locator(".v3-store-filters").count()==1
     assert page.locator(".cw-customer-nav button").count()==4
     assert page.locator(".v41-customer-stat").count()==3
+    assert page.locator(".v7-customer-overview").count()==1
+    assert page.locator(".v7-customer-card").count()==3
+    page.locator('#publicgrid button[onclick^="aqCompare("]').first.click()
+    assert page.locator('#publicgrid button[onclick^="aqCompare("]').first.get_attribute("aria-pressed")=="true"
+    page.locator('#publicgrid button[onclick^="aqCompare("]').first.click()
+    assert page.locator('#publicgrid button[onclick^="aqCompare("]').first.get_attribute("aria-pressed")=="false"
+    print(f"PASS customer overview and comparison toggle {width}",flush=True)
     page.locator(".v7-sort[data-kind=public] select").select_option("price-low")
     assert page.evaluate("(()=>{const a=aqV7SortProperties(db.properties,'public');return a.every((x,i)=>!i||a[i-1].price<=x.price)})()")
     page.locator(".v7-sort[data-kind=public] select").select_option("default")
@@ -177,6 +190,17 @@ with sync_playwright() as p:
      page.evaluate("go('home');go('properties')")
      assert page.locator("#search").input_value()=="عمان"
     page.evaluate("go('home')")
+   # Verify page controls never expand the role's permitted navigation.
+   if role!="customer":
+    assert page.evaluate("(()=>{const old=page;for(const k of Object.keys(pages)){if(!allowed(k)){go(k);if(page!==old)return false}}return true})()")
+    if role=="manager":
+     page.evaluate("go('customers')")
+     if page.locator(".v7-table-controls").count():
+      controls=page.locator(".v7-table-controls").first
+      controls.locator("input").fill("__no_matching_qa_record__")
+      assert "لا توجد نتائج" in controls.inner_text()
+      controls.locator("input").fill("")
+     page.evaluate("go('home')")
    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2"),f"Horizontal overflow {role} {width}"
    assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--v3-forest').trim()==='#0d0f11'")
    assert not errors,(role,width,errors)
