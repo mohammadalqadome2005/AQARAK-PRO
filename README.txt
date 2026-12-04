@@ -2,7 +2,7 @@ AQARAK PRO | عقارك — Netlify static demo
 
 DEPLOY: Extract this ZIP. Drag the extracted folder (with index.html at its root) into https://app.netlify.com/drop, or use the existing site's Deploys manual upload. This is a static site; no build or API key required. Reuse the existing Netlify site if you want to preserve that site's browser-local data. Do not clear localStorage. Storage is per origin and browser, not shared across devices.
 
-DEMO LOGINS (all password demo123): admin, manager, employee, accountant, customer. The legacy agent account is merged with employee. Use synthetic information only.
+ACCOUNTS: admin, manager, employee, accountant, customer. The legacy agent account is merged with employee. Authentication is provided by Supabase; credentials must be distributed securely. Use synthetic information only.
 
 New modules: CRM stages, follow-ups and matching; calendar; employee commissions and actual payouts; expense/payroll expense register and cash flow; printable contract and receipt templates; CSV exports; report extensions (monthly/yearly comparison, goals, aged listings, simple 3-complete-month receipt estimate); property file upload/gallery, advanced filters, up to 3-property comparison, map search by area, share links and installment estimate; local notifications and campaign planning; rule-based Arabic question assistant; dark mode; renewed signup and login, branding and PWA assets. Existing 480 properties, 170 deals, 141 receipts and 5 seed accounts retained. Existing external Unsplash links retained with local illustrative fallback images. Preview images are fallback renders, not a validation of external photo downloads.
 
