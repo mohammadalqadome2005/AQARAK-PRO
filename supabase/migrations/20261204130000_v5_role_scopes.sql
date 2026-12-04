@@ -1,3 +1,106 @@
+CREATE OR REPLACE FUNCTION aqarak_internal.commit_v5(p_expected_revision bigint, p_payload jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare s aqarak_internal.demo_state%rowtype; a jsonb; r text; u text; q jsonb; k text; x jsonb; d jsonb; prop jsonb; staff jsonb; oldp jsonb; nr bigint; received numeric; paid numeric; eligible numeric; rate numeric; comm numeric; act text; result jsonb; projected jsonb; request_id bigint; incoming jsonb; audit_row jsonb; 
+begin
+ select * into strict s from aqarak_internal.demo_state where id=1 for update;
+ a:=aqarak_internal.actor(s.payload);r:=a->>'role';u:=a->>'username';
+ if p_expected_revision is distinct from s.revision then return jsonb_build_object('conflict',true,'revision',s.revision); end if;
+ if jsonb_typeof(p_payload) is distinct from 'object' or octet_length(p_payload::text)>2500000 then raise exception 'invalid payload' using errcode='22023'; end if;
+ q:=p_payload;
+ if r='customer' then
+  q:=s.payload;
+  if jsonb_typeof(p_payload->'favorites') is distinct from 'array' or jsonb_typeof(p_payload->'requests') is distinct from 'array' then raise exception 'invalid customer payload' using errcode='22023'; end if;
+  -- Customer may modify only their own favorites and append genuine requests.
+  if exists(select 1 from jsonb_array_elements(p_payload->'favorites') f where f->>'username' is distinct from u) or exists(select 1 from jsonb_array_elements(p_payload->'requests') f where f->>'username' is distinct from u) then raise exception 'cross-customer write' using errcode='42501'; end if;
+  if exists(select 1 from jsonb_array_elements(p_payload->'favorites') f where not exists(select 1 from jsonb_array_elements(s.payload->'properties') z where z->'id'=f->'property_id' and z->>'status'='available') and not exists(select 1 from jsonb_array_elements(s.payload->'favorites') z where z->>'username'=u and z->'property_id'=f->'property_id')) then raise exception 'unavailable favorite' using errcode='22023'; end if;
+  q:=jsonb_set(q,'{favorites}',(select coalesce(jsonb_agg(f),'[]') from jsonb_array_elements(s.payload->'favorites') f where f->>'username'<>u)||(select coalesce(jsonb_agg(distinct jsonb_build_object('username',u,'property_id',f->'property_id')),'[]') from jsonb_array_elements(p_payload->'favorites') f));
+  select coalesce(max((f->>'id')::bigint),0) into request_id from jsonb_array_elements(s.payload->'requests') f;
+  for x in select f from jsonb_array_elements(p_payload->'requests') f loop
+   if exists(select 1 from jsonb_array_elements(s.payload->'requests') z where z->>'username'=u and z->'property_id'=x->'property_id' and z->>'kind'=x->>'kind' and z->>'date'=x->>'date') then continue; end if;
+   if x->>'status' is distinct from 'جديد' or x->>'kind' not in ('معاينة','شراء','إيجار') then raise exception 'invalid customer request' using errcode='22023'; end if;
+   select z into prop from jsonb_array_elements(s.payload->'properties') z where z->'id'=x->'property_id' and z->>'status'='available';
+   if prop is null then raise exception 'property not available' using errcode='22023'; end if;
+   if exists(select 1 from jsonb_array_elements(q->'requests') z where z->>'username'=u and z->'property_id'=x->'property_id' and z->>'kind'=x->>'kind' and z->>'status'='جديد') then continue; end if;
+   request_id:=request_id+1;
+   q:=jsonb_set(q,'{requests}',(q->'requests')||jsonb_build_array(jsonb_build_object('id',request_id,'username',u,'property_id',prop->'id','title',prop->>'title','kind',x->>'kind','date',(now() at time zone 'Asia/Amman')::date,'status','جديد')));
+  end loop;
+ else
+  -- Existing identities may only be changed by admin toggling active; account creation requires Auth trigger.
+  if jsonb_typeof(q->'accounts') is distinct from 'array' or jsonb_array_length(q->'accounts')<>jsonb_array_length(s.payload->'accounts') or exists(select 1 from jsonb_array_elements(q->'accounts') n where not exists(select 1 from jsonb_array_elements(s.payload->'accounts') o where o->'id'=n->'id' and (case when r='admin' and o->>'role'<>'admin' then o-'active'=n-'active' else o=n end))) then raise exception 'account mutation denied' using errcode='42501'; end if;
+  -- Operational records: no silent deletion or reassignment of identities.
+  foreach k in array array['areas','owners','customers','history'] loop
+   if jsonb_typeof(q->k) is distinct from 'array' or exists(select 1 from jsonb_array_elements(s.payload->k) o where not exists(select 1 from jsonb_array_elements(q->k) n where n=o)) then raise exception 'existing record is immutable: %',k using errcode='42501'; end if;
+  end loop;
+  if exists(select 1 from jsonb_array_elements(q->'customers') n where not exists(select 1 from jsonb_array_elements(s.payload->'customers') o where n->'id'=o->'id') and (n?'account' or length(trim(coalesce(n->>'name','')))<1 or length(trim(coalesce(n->>'phone','')))<1)) then raise exception 'invalid customer record' using errcode='22023'; end if;
+  if exists(select 1 from jsonb_array_elements(s.payload->'properties') o where not exists(select 1 from jsonb_array_elements(q->'properties') n where n->'id'=o->'id' and (n-'title'-'size'-'rooms'-'details'-'price'-'status'-'owner'-'area')=(o-'title'-'size'-'rooms'-'details'-'price'-'status'-'owner'-'area') and (o->>'status' not in ('sold','rented') or n=o))) then raise exception 'property deletion, reassignment or closed property edit denied' using errcode='42501'; end if;
+  for x in select n from jsonb_array_elements(q->'properties') n where not exists(select 1 from jsonb_array_elements(s.payload->'properties') o where n=o) loop
+   if x->>'status' not in ('available','reserved','archived','sold','rented') or x->>'offer' not in ('sale','rent') or length(trim(coalesce(x->>'title','')))<1 or jsonb_typeof(x->'price') is distinct from 'number' or (x->>'price')::numeric<=0 or jsonb_typeof(x->'size') is distinct from 'number' or (x->>'size')::numeric<=0 or jsonb_typeof(x->'rooms') is distinct from 'number' or (x->>'rooms')::numeric<0 or trunc((x->>'rooms')::numeric)<>(x->>'rooms')::numeric then raise exception 'invalid property' using errcode='22023'; end if;
+   select z into oldp from jsonb_array_elements(s.payload->'properties') z where z->'id'=x->'id';
+   if oldp is null and x->>'status'<>'available' then raise exception 'new property must be available' using errcode='22023'; end if;
+   if x->>'status' in ('sold','rented') and oldp->>'status' is distinct from x->>'status' and not exists(select 1 from jsonb_array_elements(q->'deals') newdeal where newdeal->'property_id'=x->'id' and not exists(select 1 from jsonb_array_elements(s.payload->'deals') o where o->'id'=newdeal->'id')) then raise exception 'property closing requires a deal' using errcode='22023'; end if;
+  end loop;
+  if exists(select 1 from jsonb_array_elements(s.payload->'appointments') o where not exists(select 1 from jsonb_array_elements(q->'appointments') n where n->'id'=o->'id' and n-'status'-'title'-'customer'=o-'status'-'title'-'customer' and (n->>'status'=o->>'status' or (o->>'status'='scheduled' and n->>'status' in ('completed','cancelled'))))) then raise exception 'invalid appointment transition' using errcode='42501'; end if;
+  for x in select n from jsonb_array_elements(q->'appointments') n where not exists(select 1 from jsonb_array_elements(s.payload->'appointments') o where o->'id'=n->'id') loop
+   if x->>'status' is distinct from 'scheduled' or not exists(select 1 from jsonb_array_elements(q->'properties') z where z->'id'=x->'property_id' and z->>'status' in ('available','reserved')) or not exists(select 1 from jsonb_array_elements(q->'customers') z where z->'id'=x->'customer_id') or x->>'date' is null or ((x->>'date')::timestamp at time zone 'Asia/Amman')<=now() then raise exception 'invalid appointment' using errcode='22023'; end if;
+  end loop;
+  if exists(select 1 from jsonb_array_elements(s.payload->'requests') o where not exists(select 1 from jsonb_array_elements(q->'requests') n where n->'id'=o->'id' and n-'status'=o-'status' and (n->>'status'=o->>'status' or (o->>'status'='جديد' and n->>'status'='تمت المتابعة')))) or jsonb_array_length(q->'requests')<>jsonb_array_length(s.payload->'requests') then raise exception 'invalid customer request transition' using errcode='42501'; end if;
+  -- Existing financial records are immutable; financial corrections require a separate audited reversal workflow.
+  foreach k in array array['deals','payments','payouts','expenses'] loop
+   if jsonb_typeof(q->k) is distinct from 'array' or exists(select 1 from jsonb_array_elements(s.payload->k) o where not exists(select 1 from jsonb_array_elements(q->k) n where n->'id'=o->'id' and (case when k='deals' then n-'title'-'customer'=o-'title'-'customer' else n=o end))) then raise exception 'financial history is immutable: %',k using errcode='42501'; end if;
+  end loop;
+  -- Validate new deals and ensure a property can be closed only once.
+  for x in select n from jsonb_array_elements(q->'deals') n where not exists(select 1 from jsonb_array_elements(s.payload->'deals') o where o->'id'=n->'id') loop
+   if r not in ('manager','employee') then raise exception 'deal creation denied' using errcode='42501'; end if;
+   select z into prop from jsonb_array_elements(q->'properties') z where z->'id'=x->'property_id';
+   select z into oldp from jsonb_array_elements(s.payload->'properties') z where z->'id'=x->'property_id';
+   select z into staff from jsonb_array_elements(s.payload->'accounts') z where z->'id'=x->'employee_id';
+   if prop is null or oldp is null or oldp->>'status' not in ('available','reserved') or prop->>'offer' is distinct from x->>'kind' or prop->>'status' is distinct from (case x->>'kind' when 'sale' then 'sold' when 'rent' then 'rented' end) or staff is null or staff->>'active' is distinct from 'true' or staff->>'role' not in ('employee','manager') or (r='employee' and staff->'id' is distinct from a->'id') then raise exception 'invalid deal linkage' using errcode='22023'; end if;
+   if jsonb_typeof(x->'amount') is distinct from 'number' or (x->>'amount')::numeric<=0 or (x->>'amount')::numeric>1e12 or x->>'kind' not in ('sale','rent') then raise exception 'invalid deal amount' using errcode='22023'; end if;
+   comm:=round((x->>'amount')::numeric*case x->>'kind' when 'sale' then .02 else .5 end,2);
+   rate:=case staff->>'role' when 'employee' then (s.payload->>'employeeRate')::numeric else 0 end;
+   if (x->>'commission')::numeric is distinct from comm or (x->>'employee_rate')::numeric is distinct from rate or (x->>'employee_commission')::numeric is distinct from round(comm*rate,2) or (x->>'office_commission')::numeric is distinct from comm-round(comm*rate,2) or (x->>'office_rate')::numeric is distinct from round(1-rate,2) then raise exception 'invalid commission calculation' using errcode='22023'; end if;
+   if x->>'kind'='rent' and (x->>'end_date' is null or (x->>'end_date')::date<=(now() at time zone 'Asia/Amman')::date) then raise exception 'invalid rental end date' using errcode='22023'; end if;
+   if (select count(*) from jsonb_array_elements(q->'deals') z where z->'property_id'=x->'property_id' and not exists(select 1 from jsonb_array_elements(s.payload->'deals') o where o->'id'=z->'id'))<>1 then raise exception 'duplicate deal' using errcode='23505'; end if;
+  end loop;
+  for x in select n from jsonb_array_elements(q->'payments') n where not exists(select 1 from jsonb_array_elements(s.payload->'payments') o where o->'id'=n->'id') loop
+   if r not in ('manager','accountant') then raise exception 'payment creation denied' using errcode='42501'; end if;
+   select z into d from jsonb_array_elements(q->'deals') z where z->'id'=x->'deal_id';
+   if d is null or jsonb_typeof(x->'amount') is distinct from 'number' or (x->>'amount')::numeric<=0 then raise exception 'invalid payment' using errcode='22023'; end if;
+   select coalesce(sum((z->>'amount')::numeric),0) into received from jsonb_array_elements(q->'payments') z where z->'deal_id'=d->'id';
+   if received>(d->>'commission')::numeric then raise exception 'payment exceeds commission' using errcode='22023'; end if;
+  end loop;
+  for x in select n from jsonb_array_elements(q->'payouts') n where not exists(select 1 from jsonb_array_elements(s.payload->'payouts') o where o->'id'=n->'id') loop
+   if r<>'accountant' then raise exception 'payout creation denied' using errcode='42501'; end if;
+   select z into d from jsonb_array_elements(q->'deals') z where z->'id'=x->'deal_id';
+   if d is null or x->'employee_id' is distinct from d->'employee_id' or x->'created_by' is distinct from a->'id' or jsonb_typeof(x->'amount') is distinct from 'number' or (x->>'amount')::numeric<=0 then raise exception 'invalid payout' using errcode='22023'; end if;
+   select coalesce(sum((z->>'amount')::numeric),0) into received from jsonb_array_elements(q->'payments') z where z->'deal_id'=d->'id';
+   select coalesce(sum((z->>'amount')::numeric),0) into paid from jsonb_array_elements(q->'payouts') z where z->'deal_id'=d->'id';
+   eligible:=case when (d->>'commission')::numeric>0 then least((d->>'employee_commission')::numeric,round(received*(d->>'employee_commission')::numeric/(d->>'commission')::numeric,2)) else 0 end;
+   if paid>eligible then raise exception 'payout exceeds collected employee share' using errcode='22023'; end if;
+  end loop;
+  for x in select n from jsonb_array_elements(q->'expenses') n where not exists(select 1 from jsonb_array_elements(s.payload->'expenses') o where o->'id'=n->'id') loop
+   if r not in ('manager','accountant') or jsonb_typeof(x->'amount') is distinct from 'number' or (x->>'amount')::numeric<=0 or (x->>'amount')::numeric>1e9 or length(trim(coalesce(x->>'name',''))) not between 1 and 500 then raise exception 'invalid expense' using errcode='22023'; end if;
+  end loop;
+ end if;
+ -- Audit is server-generated; never trust supplied event author or delete history.
+ q:=jsonb_set(q,'{audit}',s.payload->'audit');
+ select coalesce(max((z->>'id')::bigint),0) into nr from jsonb_array_elements(s.payload->'audit') z;
+ foreach k in array array['properties','areas','owners','customers','deals','payments','appointments','accounts','favorites','requests','history','payouts','expenses','crm','documents','goals','campaigns','notices','employeeRate'] loop
+  if q->k is distinct from s.payload->k then
+   nr:=nr+1;act:=case k when 'accounts' then 'account_toggle' when 'deals' then 'deal' when 'payments' then 'payment' when 'payouts' then 'employee_payout' when 'expenses' then 'expense' else 'server_'||k end;
+   q:=jsonb_set(q,'{audit}',jsonb_build_array(jsonb_build_object('id',nr,'user_id',a->'id','action',act,'date',clock_timestamp()))||(q->'audit'));
+  end if;
+ end loop;
+ -- The original core validator retains collection authorization, shape and references.
+ result:=aqarak_internal.commit_legacy_checked(p_expected_revision,q);
+ if coalesce((result->>'conflict')::boolean,false) then return result; end if;
+ return result||jsonb_build_object('payload',case when r='customer' then aqarak_internal.customer_projection(q,u) else q end);
+end;$function$
+;
 
 -- V5 phase 2: role-scoped views, server-side merge of only permitted collections,
 -- canonical state returned after each commit. All records remain in the same database.
