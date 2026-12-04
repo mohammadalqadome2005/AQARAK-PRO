@@ -25,7 +25,7 @@ jobs:
           import json,time,urllib.request,hashlib,os
           from pathlib import Path
           from playwright.sync_api import sync_playwright
-          url="https://mohammadalqadome2005.github.io/AQARAK-PRO/"
+          url="https://aqarak-pro.pages.dev/"
           expected=Path("aqarak-cloud.js").read_bytes()
           for attempt in range(45):
               try:
