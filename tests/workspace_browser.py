@@ -73,7 +73,8 @@ with sync_playwright() as p:
     page.locator(".v3-store-filters").wait_for()
     page.locator(".cw-customer-nav").wait_for()
     assert page.locator(".v3-store-filters").count()==1
-    for key in ["explore","favorites","requests","account","home"]:
+    assert page.locator(".cw-customer-nav button").count()==4
+    for key in ["favorites","requests","account","home"]:
      page.locator(f'.cw-customer-nav button[data-section="{key}"]').click()
      assert page.locator(f'.cw-customer-nav button[data-section="{key}"]').get_attribute("aria-current")=="page"
    else:
@@ -81,6 +82,8 @@ with sync_playwright() as p:
     assert page.locator(".v3-dashboard").get_attribute("data-role")==role
     assert page.locator(".v3-metric").count()==4
     assert page.locator(".v3-page-search").count()==1
+    assert page.locator(".cw-nav > .cw-link").count()=={"manager":6,"employee":5,"accountant":4,"admin":3}[role]
+    assert page.evaluate("new Set(cwRoleGroups(role).flatMap(g=>g[2]).concat(allowed('notifications')?['notifications']:[])).size===new Set(rolePages[role]).size")
     if width<=850:
      page.locator(".mobilebar button").last.click()
      assert page.locator(".cw-nav").is_visible()
@@ -88,12 +91,40 @@ with sync_playwright() as p:
      page.evaluate("(k)=>go(k)",dest)
      assert page.evaluate("page")==dest, (role,dest)
      assert page.locator("#main").count()==1
+     if page.evaluate("cwRoleGroups(role).some(g=>g[2].includes(page)&&g[2].length>1)"):
+      assert page.locator("#main > .v3-tabs button[aria-current=page]").count()==1
     if role in ["admin","manager"]:
      page.evaluate("go('accounts')")
      assert page.locator(".v3-account-tabs").count()==1
      page.locator(".v3-account-tabs button").nth(1).click()
      assert page.locator("#accountform").is_visible()
     if role in ["manager","employee"]:
+     if role=="employee":
+      page.evaluate("go('deals');openForm('deal',db.properties.find(p=>p.offer==='sale'&&p.status==='available').id)")
+      assert page.locator("#edit [name=customer_name]").is_visible()
+      assert page.locator("#edit [name=customer_id]").count()==0
+      before=page.evaluate("({customers:db.customers.length,deals:db.deals.length})")
+      page.locator("#edit [name=customer_name]").fill("عميل اختبار اصطناعي")
+      page.locator("#edit [name=customer_phone]").fill("invalid")
+      page.locator("#edit button").first.click()
+      expect(page.locator("#edit #err")).to_contain_text("رقم هاتف صالح")
+      assert page.evaluate("({customers:db.customers.length,deals:db.deals.length})")==before
+      page.locator("#edit [name=customer_phone]").fill("0799999001")
+      page.locator("#edit button").first.click()
+      expect(page.locator("dialog")).not_to_be_visible()
+      assert page.evaluate("db.customers.length")==before["customers"]+1
+      assert page.evaluate("db.deals.length")==before["deals"]+1
+      assert page.evaluate("db.deals.at(-1).customer_id===db.customers.at(-1).id&&db.deals.at(-1).customer==='عميل اختبار اصطناعي'")
+      page.evaluate("openForm('deal',db.properties.find(p=>p.offer==='rent'&&p.status==='available').id)")
+      page.locator("#edit [name=customer_name]").fill("عميل اختبار اصطناعي")
+      page.locator("#edit [name=customer_phone]").fill("0799999001")
+      page.locator("#edit [name=end_date]").fill("2099-12-31")
+      page.locator("#edit button").first.click()
+      expect(page.locator("dialog")).not_to_be_visible()
+      assert page.evaluate("db.customers.length")==before["customers"]+1
+      assert page.evaluate("db.deals.length")==before["deals"]+2
+      assert page.evaluate("db.deals.at(-1).kind==='rent'&&db.deals.at(-1).customer_id===db.customers.at(-1).id")
+      print(f"PASS manual buyer and tenant, validation and reuse {width}",flush=True)
      page.evaluate("go('properties')")
      page.locator(".v3-view-toggle button").nth(1).click()
      assert page.locator("#propgrid.v3-office-list").count()==1
