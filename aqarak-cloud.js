@@ -60,7 +60,8 @@ const AqarakCloud = (() => {
  const result=await rpc("aqarak_demo_commit",{p_expected_revision:revision,p_payload:job.next});
  if(result?.conflict){queued=queued||job;conflict=true;status("conflict","تعارض: تم الحفظ من جهاز آخر. لن تُستبدل بياناته. نزّل تعديلاتك ثم حدّث البيانات.");throw Error("تعارض مع تعديل جهاز آخر");}
  if(!Number.isSafeInteger(result?.revision)||result.revision<=revision)throw Error("الحفظ غير مؤكد");
- revision=result.revision;baseline=job.signature;
+ revision=result.revision;
+ if(result.payload&&!queued){applyDb(result.payload);baseline=canon(payload(readDb()));}else baseline=job.signature;
  status("synced","تم الحفظ السحابي · الإصدار "+revision);
  }catch(e){queued=queued||job;if(!conflict)status("error","لم يتأكد الحفظ السحابي. أعد المحاولة؛ لا تغلق الصفحة.");throw e}
  }})().finally(()=>running=null);return running;
@@ -68,7 +69,7 @@ const AqarakCloud = (() => {
  async function restore(){
  let saved;try{saved=JSON.parse(storage.getItem(sessionKey)||"null")}catch{}
  if(!saved?.access_token||!saved?.refresh_token)return null;
- sessionEpoch++;setSession(saved);try{if(!await pull(true))throw Error("فشل تحميل البيانات");return {token:saved.username,role:saved.role}}catch(e){setSession(null);throw e}
+ sessionEpoch++;setSession(saved);try{const verified=await request("/auth/v1/user",{access:await fresh()});const m=verified?.app_metadata;if(m?.aqarak_demo!==true||m.aqarak_username!==saved.username||m.aqarak_role!==saved.role)throw Error("جلسة غير صالحة");if(!await pull(true))throw Error("فشل تحميل البيانات");return {token:saved.username,role:saved.role}}catch(e){setSession(null);throw e}
  }
  async function register({username,name,email,password,invite_code}){
  const u=String(username).trim().toLowerCase(),n=String(name).trim(),e=String(email).trim().toLowerCase();

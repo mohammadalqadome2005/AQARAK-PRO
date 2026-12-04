@@ -1,7 +1,7 @@
 name: AQARAK workspace browser checks
 on:
   push:
-    branches: [feature/clean-workspace-ui, feature/cloud-account-registration, feature/premium-workspace-v3]
+    branches: [feature/clean-workspace-ui, feature/cloud-account-registration, feature/premium-workspace-v3, feature/secure-workflow-v5, main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -29,7 +29,7 @@ jobs:
           python-version: '3.12'
       - run: python tests/cloud_auth_smoke.py
   registration:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/cloud-account-registration'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/feature/cloud-account-registration' || github.ref == 'refs/heads/feature/secure-workflow-v5')
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
