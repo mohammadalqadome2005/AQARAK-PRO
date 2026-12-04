@@ -1,7 +1,7 @@
 """Browser tests against the exact Git checkout; no production writes."""
 from pathlib import Path
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
-import threading, json
+import threading, json, re
 from playwright.sync_api import sync_playwright, expect
 ROOT=Path(__file__).resolve().parents[1]
 import os
@@ -9,6 +9,12 @@ os.chdir(ROOT)
 server=ThreadingHTTPServer(("127.0.0.1",0),SimpleHTTPRequestHandler)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 url=f"http://127.0.0.1:{server.server_port}/"
+# Only the isolated local browser receives the synthetic fixture.
+fixture=json.loads((ROOT/"tests/synthetic-ui-fixture.json").read_text())
+public_html=(ROOT/"index.html").read_text()
+bootstrap="const seed="+json.dumps(fixture,ensure_ascii=False,separators=(",",":"))+";"
+local_html,count=re.subn(r"const seed=\{[^\n]*?\};(?=let db=structuredClone)",lambda _:bootstrap,public_html,count=1)
+assert count==1,"Synthetic fixture injection failed"
 roles=["manager","employee","accountant","admin","customer"]
 # Stub only the cloud transport. Actual page, seed, views, navigation and CSS are unmodified.
 stub="""window.AqarakCloud={make(opts){let signed=false;return {
@@ -28,6 +34,7 @@ with sync_playwright() as p:
    page.on("pageerror",lambda e: errors.append(str(e)))
    page.route("**/aqarak-cloud.js",lambda route:route.fulfill(status=200,content_type="application/javascript",body=stub))
    page.route("https://**/*",lambda route:route.abort())
+   page.route(url,lambda route:route.fulfill(status=200,content_type="text/html; charset=utf-8",body=local_html))
    page.goto(url,wait_until="domcontentloaded")
    page.locator("#login").wait_for()
    assert page.locator("#login-user").evaluate("(e)=>parseFloat(getComputedStyle(e).fontSize)>=16")
