@@ -2,7 +2,7 @@ name: AQARAK public live smoke
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/public-live-smoke.yml', 'index.html', 'aqarak-cloud.js', 'sw.js', 'assets/premium-v3.js']
+    paths: ['.github/workflows/public-live-smoke.yml', 'index.html', 'aqarak-cloud.js', 'sw.js', 'assets/premium-v3.js', 'assets/v7-experience.css', 'assets/v7-experience.js']
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,7 +24,7 @@ jobs:
           from pathlib import Path
           from playwright.sync_api import sync_playwright
           url="https://mohammadalqadome2005.github.io/AQARAK-PRO/"
-          files=["index.html","aqarak-cloud.js","assets/premium-v3.js","sw.js"]
+          files=["index.html","aqarak-cloud.js","assets/premium-v3.js","assets/v7-experience.css","assets/v7-experience.js","sw.js"]
           for path in files:
               expected=hashlib.sha256(Path(path).read_bytes()).digest()
               for _ in range(20):

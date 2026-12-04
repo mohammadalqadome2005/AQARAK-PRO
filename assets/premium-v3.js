@@ -32,7 +32,7 @@ function upcoming(){
  return listNode(rows.length?rows.map(a=>[a.title,String(a.date).replace('T',' · '),'calendar']):[['لا توجد معاينات قادمة','فتح التقويم','calendar']])
 }
 function latestProperties(){
- const n=el('div','v4-property-grid');for(const p of list('properties').filter(x=>x.status==='available').slice(0,3)){const b=btn('',()=>go('properties'),'v4-property-preview'),picture=el('div');picture.innerHTML=propertyPhoto(p);const img=picture.querySelector('img');img.alt='صورة عقارية توضيحية';b.append(img,el('strong','',p.title),el('span','v3-muted',p.area),el('b','',money(p.price)));n.append(b)}if(!n.children.length)n.append(el('p','v3-muted','لا توجد عقارات متاحة'));return n
+ const n=el('div','v4-property-grid');for(const p of list('properties').filter(x=>x.status==='available').sort((a,b)=>String(b.created||'').localeCompare(String(a.created||''))||b.id-a.id).slice(0,3)){const b=btn('',()=>go('properties'),'v4-property-preview'),picture=el('div');picture.innerHTML=propertyPhoto(p);const img=picture.querySelector('img');img.alt='صورة عقارية توضيحية';b.append(img,el('strong','',p.title),el('span','v3-muted',p.area),el('b','',money(p.price)));n.append(b)}if(!n.children.length)n.append(el('p','v3-muted','لا توجد عقارات متاحة'));return n
 }
 function summaryRows(rows){
  const box=el('div','v41-summary');for(const [name,value,detail] of rows){const line=el('div','v41-summary-line');const label=el('span','',name);if(detail)label.append(el('small','v3-muted',' · '+detail));line.append(label,el('strong','',String(value)));box.append(line)}return box
@@ -58,14 +58,14 @@ function roleAnalytics(r,root){
   grid.append(panel('ملخص التحصيل والعمولات',financialSummary()),panel('المصروفات وحركات الصرف',summaryRows([['المصروفات المسجلة',money(total(list('expenses'),'amount'))],['العمولات المصروفة',money(total(list('payouts'),'amount'))],['عدد سندات القبض',list('payments').length],['عدد حركات الصرف',list('payouts').length]])));
  }else if(r==='admin'){
   const roles={manager:'مدير',employee:'موظف',accountant:'محاسب',admin:'مسؤول النظام',customer:'عميل'};
-  grid.append(panel('الحسابات حسب الدور',breakdown(list('accounts'),a=>roles[a.role]||a.role,'حساب','accounts')),panel('حالة الحسابات وسلامة النظام',summaryRows([['حسابات نشطة',list('accounts').filter(a=>a.active).length],['حسابات معطلة',list('accounts').filter(a=>!a.active).length],['فحص العلاقات',integrity().length?integrity().length+' مشكلة':'سليم'],['مستودع البيانات المحلي',db.warehouse?.updated?'محدث':'غير جاهز']]))); 
+  grid.append(panel('الحسابات حسب الدور',breakdown(list('accounts'),a=>roles[a.role]||a.role,'حساب','accounts')),panel('حالة الحسابات وسلامة النظام',summaryRows([['حسابات نشطة',list('accounts').filter(a=>a.active).length],['حسابات معطلة',list('accounts').filter(a=>!a.active).length],['فحص العلاقات',integrity().length?integrity().length+' مشكلة':'سليم'],['مستودع البيانات المحلي',db.warehouse?.updated?'محسوب محليًا':'غير جاهز']]))); 
  }root.append(grid)
 }
 function dashboard(r,m){
  if(m.querySelector('.v3-dashboard'))return;
  const root=el('section','v3-dashboard');root.dataset.role=r;
  const title=el('div','v3-title'),heading=el('div'),labels={manager:'مركز إدارة المكتب',employee:'مساحة العمل اليومية',accountant:'المركز المالي',admin:'مركز التحكم في النظام'};
- heading.append(el('span','v3-kicker','AQARAK PRO · V4.1'),el('h1','',labels[r]),el('p','v3-muted','مرحبًا، '+own().name+' · بيانات النسخة التجريبية'));title.append(heading,el('span','v3-muted',day()));root.append(title);
+ heading.append(el('span','v3-kicker','AQARAK PRO · V7'),el('h1','',labels[r]),el('p','v3-muted','مرحبًا، '+own().name+' · بيانات النسخة التجريبية'));title.append(heading,el('span','v3-muted',day()));root.append(title);
  const metrics=el('div','v3-metrics'),two=el('div','v3-two'),month=day().slice(0,7);
  const pm=list('payments'),ex=list('expenses'),po=list('payouts');
  const received=total(pm,'amount'),expense=total(ex,'amount')+total(po,'amount'),newReq=list('requests').filter(x=>x.status==='جديد').length;
@@ -79,7 +79,7 @@ function dashboard(r,m){
   root.append(panel('أداء الموظفين · عدد الصفقات المسجلة',listNode(staff.slice(0,8))),panel('توزيع العقارات حسب النوع',propertyMix()),panel('عقارات متاحة للمتابعة',latestProperties()));
  }else if(r==='employee'){
   const crm=aqCrmRows(),comm=aqCommissionRows();
-  mks([['العقارات المتاحة بالمكتب',list('properties').filter(x=>x.status==='available').length,'building','properties'],['عملاء المكتب',crm.length,'users','crm'],['صفقاتي المسجلة',comm.length,'file','deals','حسب الموظف المسؤول'],['عمولاتي المسجلة',money(total(comm,'employee_commission')),'wallet','commissions','حسابي فقط']]);
+  mks([['العقارات المتاحة بالمكتب',list('properties').filter(x=>x.status==='available').length,'building','properties'],['عملاء المكتب',crm.length,'users','crm'],['صفقاتي المسجلة',comm.length,'file','deals','حسب الموظف المسؤول'],['عمولاتي المسجلة',money(total(comm,'employee')),'wallet','commissions','حسابي فقط']]);
   two.append(panel('مهام اليوم',listNode([['المعاينات',todayAppointments||'لا توجد اليوم','calendar'],['العملاء للمتابعة',crm.filter(x=>x.follow&&x.follow<=day()).length,'crm'],['طلبات جديدة',newReq||'لا توجد طلبات جديدة','requests']])),panel('إجراءات سريعة',quick([['إضافة عقار','building',()=>openForm('property')],['إضافة عميل','users',()=>openForm('customer')],['حجز معاينة','calendar',()=>openForm('appointment')]])));
   const board=el('div','v3-pipeline');for(const st of aqStages){const col=el('div','v3-stage'),rows=crm.filter(c=>c.stage===st);col.append(el('span','v3-muted',st),el('b','',String(rows.length)));for(const c of rows.slice(0,2))col.append(btn(c.name,()=>aqCrmEdit(c.id)));col.append(btn('عرض الكل ←',nav('crm')));board.append(col)}root.append(metrics,two,panel('مراحل متابعة العملاء',board),panel('المعاينات القادمة',upcoming()),panel('عقارات متاحة للمتابعة',latestProperties()));
  }else if(r==='accountant'){
@@ -89,7 +89,7 @@ function dashboard(r,m){
   root.append(metrics,two,panel('إجراءات مالية سريعة',quick([['تسجيل دفعة','wallet',()=>openForm('payment')],['إضافة مصروف','file',()=>aqExpenseForm()],['صرف عمولة','users',()=>aqPayoutForm()]])));
  }else if(r==='admin'){
   const checks=integrity();
-  mks([['الحسابات النشطة',list('accounts').filter(x=>x.active).length,'users','accounts'],['الأدوار المسجلة',new Set(list('accounts').map(x=>x.role)).size,'shield','settings'],['سلامة العلاقات',checks.length?checks.length+' مشكلة':'سليمة','check','schema','فحص السجلات الحالية'],['مستودع البيانات',db.warehouse?.updated?'متزامن':'غير جاهز','database','schema','حالة العرض']]);
+  mks([['الحسابات النشطة',list('accounts').filter(x=>x.active).length,'users','accounts'],['الأدوار المسجلة',new Set(list('accounts').map(x=>x.role)).size,'shield','settings'],['سلامة العلاقات',checks.length?checks.length+' مشكلة':'سليمة','check','schema','فحص السجلات الحالية'],['مستودع البيانات',db.warehouse?.updated?'محسوب محليًا':'غير جاهز','database','schema','حالة العرض']]);
   two.append(panel('إدارة النظام',listNode([['المستخدمون والدعوات','إدارة','accounts'],['الأمان والصلاحيات','عرض','settings'],['هندسة البيانات','عرض','schema'],['سجل النشاطات','عرض','audit']])),panel('سلامة البيانات',listNode([['علاقات تحتاج مراجعة',checks.length||'لا توجد مشكلات','schema'],['الحسابات المعطلة',list('accounts').filter(x=>!x.active).length,'accounts'],['إشعارات سلامة النظام',aqNoticeRows().length,'notifications']])));
   root.append(metrics,two);
  }
@@ -134,7 +134,7 @@ function scope(){return own()?.username||'guest'}
 function remember(){const who=scope();if(owner!==who){filters.clear();owner=who}const values={};for(const id of fieldIds){const n=document.getElementById(id);if(n)values[id]=n.value}filters.set(who+':'+(app.querySelector('.storefront')?'store:'+cwCustomerSection:page),values)}
 function restoreFilters(){const who=scope();if(owner!==who){filters.clear();owner=who}const store=!!app.querySelector('.storefront'),values=filters.get(who+':'+(store?'store:'+cwCustomerSection:page));if(!values)return;for(const [id,v] of Object.entries(values)){const n=document.getElementById(id);if(n)n.value=v}if(!store&&page==='properties'){filter=document.getElementById('filter')?.value||filter;drawProperties()}if(store&&document.getElementById('publicgrid'))aqPublicFilter()}
 const oldGo=go;go=function(p){if(!allowed(p))return;remember();return oldGo(p)};
-const oldRender=render;render=function(){oldRender();const r=own()?.role,m=document.getElementById('main'),h=app.querySelector(':scope>header');if(!m||!h||!cwGroups[r])return;const side=app.querySelector('.cw-nav');if(side&&!side.querySelector('.v3-brand'))side.prepend(el('span','v3-brand','AQARAK PRO · V4.1'));searchBox(h);status();if(page==='home')dashboard(r,m);else{tabs(m,r);if(page==='accounts')accountTabs(m);if(page==='properties')propertyToggle(m)}restoreFilters()};
+const oldRender=render;render=function(){oldRender();const r=own()?.role,m=document.getElementById('main'),h=app.querySelector(':scope>header');if(!m||!h||!cwGroups[r])return;const side=app.querySelector('.cw-nav');if(side&&!side.querySelector('.v3-brand'))side.prepend(el('span','v3-brand','AQARAK PRO · V7'));searchBox(h);status();if(page==='home')dashboard(r,m);else{tabs(m,r);if(page==='accounts')accountTabs(m);if(page==='properties')propertyToggle(m)}restoreFilters()};
 const priorCustomer=cwSelectCustomer;cwSelectCustomer=function(section){remember();priorCustomer(section);restoreFilters();customerEnhance()};
 function customerEnhance(){
  const store=app.querySelector('.storefront');if(!store)return;status();const listEl=store.querySelector('#store-list'),type=document.getElementById('aq-type');
@@ -145,8 +145,8 @@ function customerEnhance(){
 const priorPublic=publicView;publicView=function(...args){const result=priorPublic(...args);if(result&&typeof result.then==='function')return result.then(value=>{customerEnhance();return value});customerEnhance();return result};
 const priorCards=publicCards;publicCards=function(...args){priorCards(...args);for(const card of document.querySelectorAll('#publicgrid .property')){const a=card.querySelector('.actions'),b=a?.querySelector('button[onclick^="aqDetails("]');if(a&&b){b.classList.add('v3-detail-button');b.textContent='عرض تفاصيل العقار';a.prepend(b)}}};
 const priorDetails=aqDetails;aqDetails=function(id){priorDetails(id);if(!modal.open||own()?.role!=='customer')return;const form=modal.querySelector('form');if(!form)return;const group=el('div','v3-quick');group.append(btn('طلب معاينة',()=>{modal.close();customerAction(id,'معاينة')}),btn('المفضلة',()=>{modal.close();customerAction(id,'مفضلة')}),btn('مقارنة',()=>aqCompare(id)));form.prepend(group)};
-const oldLogin=login;login=function(...args){filters.clear();owner='';const result=oldLogin(...args);const box=app.querySelector('.access-form');if(box&&!box.querySelector('.v3-auth-version'))box.prepend(el('p','v3-auth-version','AQARAK PRO V4.1 · Premium Workspace'));return result};
-const oldRegister=registerView;registerView=function(...args){const result=oldRegister(...args);app.querySelector('#reg')?.prepend(el('p','v3-auth-version','AQARAK PRO V4.1'));return result};
+const oldLogin=login;login=function(...args){filters.clear();owner='';const result=oldLogin(...args);const box=app.querySelector('.access-form');if(box&&!box.querySelector('.v3-auth-version'))box.prepend(el('p','v3-auth-version','AQARAK PRO V7 · Premium Workspace'));return result};
+const oldRegister=registerView;registerView=function(...args){const result=oldRegister(...args);app.querySelector('#reg')?.prepend(el('p','v3-auth-version','AQARAK PRO V7'));return result};
 const sourceObserver=new MutationObserver(()=>status());sourceObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
 /* Avoid observer feedback: only update the header when the source changes. */
 sourceObserver.disconnect();

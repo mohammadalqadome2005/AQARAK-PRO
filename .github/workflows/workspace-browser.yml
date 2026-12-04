@@ -1,7 +1,7 @@
 name: AQARAK workspace browser checks
 on:
   push:
-    branches: [feature/clean-workspace-ui, feature/cloud-account-registration, feature/premium-workspace-v3, feature/secure-workflow-v5, feature/v7-black-red-theme, feature/reference-crimson-ember, main]
+    branches: [feature/clean-workspace-ui, feature/cloud-account-registration, feature/premium-workspace-v3, feature/secure-workflow-v5, feature/v7-black-red-theme, feature/reference-crimson-ember, feature/v7-premium-experience, main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -19,6 +19,7 @@ jobs:
       - run: pip install playwright==1.51.0
       - run: python -m playwright install --with-deps chromium
       - run: python tests/workspace_browser.py
+      - run: python tests/pwa_performance.py
   cloud-auth:
     runs-on: ubuntu-24.04
     timeout-minutes: 6
