@@ -3,8 +3,9 @@ import json,re,secrets,urllib.request,urllib.error
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 base,key=re.search(r'const base="([^"]+)", key="([^"]+)"',(root/"aqarak-cloud.js").read_text()).groups()
-html=(root/"index.html").read_text()
-seed=json.JSONDecoder().raw_decode(html[html.index("const seed=")+len("const seed="):])[0]
+import os
+accounts=json.loads(os.environ.get("AQARAK_TEST_ACCOUNTS") or "{}")
+assert "admin" in accounts,"Configure private AQARAK_TEST_ACCOUNTS CI secret"
 def request(path,body,token=None):
     h={"apikey":key,"Content-Type":"application/json"}
     if token:h["Authorization"]="Bearer "+token
@@ -46,8 +47,8 @@ def signup(suffix,invite="",role="customer"):
     print("PASS "+role+" immediate signup",flush=True)
     verify(e,pw,u,role)
 signup("_c")
-admin=next(a for a in seed["accounts"] if a["username"]=="admin")
-auth=signin("aqarak-admin@example.com",admin["password"]);token=auth["access_token"]
+admin=accounts["admin"]
+auth=signin(admin["email"],admin["password"]);token=auth["access_token"]
 u=prefix+"_e";e=u+"@example.net"
 code=ok("/rest/v1/rpc/aqarak_invite_staff",{"p_email":e,"p_username":u,"p_name":"Synthetic QA","p_role":"employee"},token)
 assert isinstance(code,str) and len(code)==64

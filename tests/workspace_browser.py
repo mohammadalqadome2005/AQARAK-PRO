@@ -1,7 +1,7 @@
 """Browser tests against the exact Git checkout; no production writes."""
 from pathlib import Path
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
-import threading, json
+import threading, json, re
 from playwright.sync_api import sync_playwright, expect
 ROOT=Path(__file__).resolve().parents[1]
 import os
@@ -9,6 +9,12 @@ os.chdir(ROOT)
 server=ThreadingHTTPServer(("127.0.0.1",0),SimpleHTTPRequestHandler)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 url=f"http://127.0.0.1:{server.server_port}/"
+# Only the isolated local browser receives the synthetic fixture.
+fixture=json.loads((ROOT/"tests/synthetic-ui-fixture.json").read_text())
+public_html=(ROOT/"index.html").read_text()
+bootstrap="const seed="+json.dumps(fixture,ensure_ascii=False,separators=(",",":"))+";"
+local_html,count=re.subn(r"const seed=\{[^\n]*?\};(?=let db=structuredClone)",lambda _:bootstrap,public_html,count=1)
+assert count==1,"Synthetic fixture injection failed"
 roles=["manager","employee","accountant","admin","customer"]
 # Stub only the cloud transport. Actual page, seed, views, navigation and CSS are unmodified.
 stub="""window.AqarakCloud={make(opts){let signed=false;return {
@@ -20,6 +26,21 @@ _testLogin(r){signed=true;const a=db.accounts.find(x=>x.role===r&&x.active);if(!
 }}}"""
 with sync_playwright() as p:
  browser=p.chromium.launch()
+ # Verify the unmodified public shell before injecting test fixtures.
+ public_context=browser.new_context(service_workers="block")
+ public_page=public_context.new_page()
+ public_errors=[]
+ public_page.on("pageerror",lambda e: public_errors.append(str(e)))
+ public_page.route("**/aqarak-cloud.js",lambda route:route.fulfill(status=200,content_type="application/javascript",body=stub))
+ public_page.route("https://**/*",lambda route:route.abort())
+ public_page.goto(url,wait_until="domcontentloaded")
+ public_page.locator("#login").wait_for()
+ assert public_page.evaluate("db.accounts.length===0 && db.customers.length===0 && db.owners.length===0 && db.deals.length===0 && db.payments.length===0")
+ public_page.locator(".browse").click()
+ public_page.locator(".v3-store-filters").wait_for()
+ assert not public_errors,public_errors
+ print("PASS public shell starts without private bootstrap data",flush=True)
+ public_context.close()
  for width,height in [(1440,900),(390,844),(360,800)]:
   for role in roles:
    context=browser.new_context(viewport={"width":width,"height":height},service_workers="block")
@@ -28,6 +49,7 @@ with sync_playwright() as p:
    page.on("pageerror",lambda e: errors.append(str(e)))
    page.route("**/aqarak-cloud.js",lambda route:route.fulfill(status=200,content_type="application/javascript",body=stub))
    page.route("https://**/*",lambda route:route.abort())
+   page.route(url,lambda route:route.fulfill(status=200,content_type="text/html; charset=utf-8",body=local_html))
    page.goto(url,wait_until="domcontentloaded")
    page.locator("#login").wait_for()
    assert page.locator("#login-user").evaluate("(e)=>parseFloat(getComputedStyle(e).fontSize)>=16")

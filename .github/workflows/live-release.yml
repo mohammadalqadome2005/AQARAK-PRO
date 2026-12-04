@@ -17,10 +17,12 @@ jobs:
           python-version: '3.12'
       - run: pip install playwright==1.51.0
       - run: python -m playwright install --with-deps chromium
-      - name: Verify deployed files and real sign-in for every seeded account
+      - name: Verify deployed files and real sign-in for configured accounts
+        env:
+          AQARAK_TEST_ACCOUNTS: ${{ secrets.AQARAK_TEST_ACCOUNTS }}
         run: |
           python - <<'PY'
-          import json,time,urllib.request,hashlib
+          import json,time,urllib.request,hashlib,os
           from pathlib import Path
           from playwright.sync_api import sync_playwright
           url="https://mohammadalqadome2005.github.io/AQARAK-PRO/"
@@ -37,10 +39,9 @@ jobs:
           else:
               raise AssertionError("Published V5 cloud code not found")
           print("PASS published V5 cloud code matches Git checkout",flush=True)
-          html=Path("index.html").read_text()
-          seed=json.JSONDecoder().raw_decode(html[html.index("const seed=")+len("const seed="):])[0]
-          accounts=[a for a in seed["accounts"] if a.get("active") and a.get("password")]
-          assert {a["role"] for a in accounts}=={"manager","employee","accountant","admin","customer"}
+          config=json.loads(os.environ.get("AQARAK_TEST_ACCOUNTS") or "{}")
+          assert set(config)=={"manager","employee","accountant","admin","customer"},"Configure private test accounts before release verification"
+          accounts=[dict(value,role=role) for role,value in config.items()]
           with sync_playwright() as p:
               browser=p.chromium.launch()
               for account in accounts:
@@ -50,17 +51,17 @@ jobs:
                   errors=[]
                   page.on("pageerror",lambda e:errors.append(type(e).__name__))
                   page.goto(url+"?release="+str(time.time_ns()),wait_until="domcontentloaded")
-                  page.locator("#login-user").fill(account["username"])
+                  page.locator("#login-user").fill(account["email"])
                   page.locator("#login-pass").fill(account["password"])
                   page.locator(".sign-in").click()
                   page.wait_for_function("(r)=>window.document.querySelector(r==='customer'?'.v3-store-filters':'.v3-dashboard[data-role='+r+']')!==null",arg=role,timeout=45000)
                   assert page.evaluate("(r)=>db._scope===r && db.accounts.every(a=>!('password' in a))",role)
                   assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth+2")
                   assert not errors,"Unexpected browser exception"
-                  print("PASS live browser "+role+" "+account["username"],flush=True)
+                  print("PASS live browser "+role,flush=True)
                   page.evaluate("()=>logout()")
                   page.locator("#login-user").wait_for(timeout=20000)
                   context.close()
               browser.close()
-          print("PASS all seeded accounts and five roles",flush=True)
+          print("PASS all configured accounts and five roles",flush=True)
           PY
