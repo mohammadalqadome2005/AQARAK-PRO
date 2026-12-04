@@ -84,3 +84,99 @@ body{font-family:"IBM Plex Sans Arabic",Tajawal,"Segoe UI",Tahoma,Arial,sans-ser
 @media(max-width:850px){.v3-page-search{order:3;max-width:none;flex-basis:100%}.v3-status{font-size:10px}.v3-dashboard{gap:12px}.v3-panel{padding:13px}.v3-metric{padding:12px!important}.v3-title h1{font-size:25px}.v3-office-list .property{grid-template-columns:100px minmax(0,1fr)}.v3-quick{grid-template-columns:repeat(2,minmax(0,1fr))}#aq-cloud-status[data-v3-kind=pending]{top:auto!important;bottom:85px!important}}
 @media(max-width:420px){.v3-metrics{gap:8px}.v3-metric strong{font-size:20px}.v3-metric .v3-muted{font-size:11px}.v3-panel h2{font-size:16px}.v3-quick button{font-size:12px}.v3-office-list .property{grid-template-columns:1fr}.v3-office-list .property img{max-height:150px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+
+/* V3.1: cinematic, accessible glass authentication, isolated from other pages. */
+#app>.access,#app>.register-shell{
+ position:relative;isolation:isolate;min-height:100dvh;width:100%;
+ display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+ align-items:center;overflow:hidden;background:#102e28!important;
+ color:#f7f5ef;--auth-gold:#c9a66b;--auth-ink:#102e28;
+}
+#app>.access::before,#app>.register-shell::before{
+ content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;
+ background-image:linear-gradient(90deg,#102e28b8 0%,#102e2852 48%,#102e287d 100%),url("https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1800&q=82"),url("./properties/premium-villa-1.svg");
+ background-size:cover;background-position:center;animation:auth-scene-drift 30s ease-in-out infinite alternate;
+}
+#app>.access::after,#app>.register-shell::after{
+ content:"";position:absolute;inset:-12%;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse at 22% 26%,#c9a66b36,transparent 38%),radial-gradient(ellipse at 78% 72%,#16856b45,transparent 40%),radial-gradient(ellipse at 50% 50%,#ffffff12,transparent 36%);
+ filter:blur(32px);animation:auth-mist-drift 19s ease-in-out infinite alternate;
+}
+@keyframes auth-scene-drift{from{transform:scale(1.015)}to{transform:scale(1.09) translateX(-.8%)}}
+@keyframes auth-mist-drift{from{transform:translate(-2%,1%) scale(1)}to{transform:translate(3%,-3%) scale(1.08)}}
+#app>.access>.access-brand,#app>.register-shell>.register-visual{
+ display:flex!important;flex-direction:column;justify-content:center;align-items:flex-start;
+ min-height:0!important;min-width:0;padding:clamp(28px,6vw,88px)!important;
+ color:#fff;background:transparent!important;box-shadow:none;border:0;overflow:visible;
+}
+#app>.access>.access-brand::before,#app>.register-shell>.register-visual::before{display:none!important}
+#app>.access .access-gallery,#app>.register-shell .register-photo{display:none!important}
+#app>.access .brandmark,#app>.register-shell .brandmark{width:64px;height:64px;box-shadow:0 6px 25px #102e285c;border:1px solid #c9a66b9c;background:#102e2870;border-radius:18px}
+#app>.access .brandname,#app>.register-shell .brandname{color:#f9f5eb;margin-top:14px;text-shadow:0 3px 12px #102e28a0;font-size:clamp(25px,3vw,38px)}
+#app>.access .brandname small,#app>.register-shell .brandname small{color:#e8d5ad}
+#app>.access .access-brand h1,#app>.register-shell .register-visual h1{display:block;color:#fff;font-size:clamp(29px,4vw,54px);line-height:1.35;text-shadow:0 3px 24px #102e28d0;margin:25px 0 12px;max-width:620px}
+#app>.access .access-brand>p,#app>.register-shell .register-visual>p{color:#f5f5ed;line-height:1.85;text-shadow:0 2px 8px #102e28d0}
+#app>.access .access-badges span,#app>.register-shell .register-points>div{background:#102e28a8!important;border:1px solid #c9a66b55;color:#fff;backdrop-filter:blur(7px)}
+#app>.register-shell .register-points small{color:#e8f1e9}
+#app>.access>.access-panel,#app>.register-shell>.register-card{
+ display:grid;place-items:center;min-width:0;padding:clamp(18px,4vw,58px)!important;background:transparent!important;
+}
+#app>.access .access-form,#app>.register-shell .register-card .card.login{
+ width:min(100%,470px);max-width:100%;position:relative;isolation:isolate;
+ color:#fff;background:linear-gradient(145deg,#102e28e8,#143c33c9)!important;
+ border:1px solid #c9a66b95!important;border-radius:24px!important;
+ padding:clamp(22px,3vw,35px)!important;box-shadow:0 22px 65px #061a18a0,0 0 28px #c9a66b28,inset 0 1px 0 #ffffff26!important;
+ backdrop-filter:blur(20px) saturate(125%);-webkit-backdrop-filter:blur(20px) saturate(125%);
+}
+#app>.register-shell .register-card .card.login{width:min(100%,510px)}
+#app>.access .access-form h2,#app>.register-shell .card.login h1{font-size:clamp(25px,3vw,33px);color:#fff!important;margin:7px 0 10px}
+#app>.access .access-form .muted,#app>.register-shell .register-card .muted,#app>.register-shell .aq-password-tip{color:#dfebe4!important;line-height:1.6}
+#app>.access .access-form .v3-auth-version,#app>.register-shell .v3-auth-version{color:#e8d5ad}
+#app>.access .aq-auth-note,#app>.register-shell .aq-auth-note{background:#c9a66b1a;color:#f0dcb3;border:1px solid #c9a66b55}
+#app>.access .access-form label,#app>.register-shell .register-card label{color:#f6f8f5!important;font-weight:650;line-height:1.5}
+#app>.access .access-form input:not([type=checkbox]),#app>.register-shell .register-card input:not([type=checkbox]){
+ color:#fff!important;background:#0c2822aa!important;border:1px solid #ffffff38!important;
+ border-radius:10px;min-height:46px;caret-color:#f0d6a4;transition:background .2s,border-color .2s,box-shadow .2s;
+}
+#app>.access .access-form input::placeholder,#app>.register-shell .register-card input::placeholder{color:#c3d3ca!important;opacity:1}
+#app>.access .access-form input:focus,#app>.register-shell .register-card input:focus{border-color:#e2c899!important;box-shadow:0 0 0 3px #c9a66b38!important;background:#123d33ed!important;outline:none!important}
+#app>.access .access-form input:autofill,#app>.register-shell .register-card input:autofill{box-shadow:inset 0 0 0 100px #123d33!important;-webkit-text-fill-color:#fff}
+#app>.register-shell .register-card input[type=checkbox]{accent-color:#c9a66b;width:18px!important;height:18px;vertical-align:middle}
+#app>.access .sign-in,#app>.register-shell #reg>button{
+ color:#102e28!important;background:linear-gradient(135deg,#c9a66b,#e4c995)!important;
+ font-weight:800;width:100%;min-height:48px;border-radius:11px;border:1px solid #e4c995;
+ box-shadow:0 5px 18px #c9a66b33;transition:transform .18s,box-shadow .18s,filter .18s
+}
+#app>.access .sign-in:hover,#app>.register-shell #reg>button:hover{transform:translateY(-2px);box-shadow:0 9px 25px #c9a66b55;filter:brightness(1.05)}
+#app>.access .sign-in:active,#app>.register-shell #reg>button:active{transform:scale(.98)}
+#app>.access .sign-in:disabled,#app>.register-shell #reg>button:disabled{opacity:.72;cursor:wait}
+#app>.access .passwrap button,#app>.access .browse,#app>.register-shell .browse,#app>.access .textbtn{
+ color:#f7f3e7!important;background:#ffffff0d!important;border:1px solid #c9a66b66!important;border-radius:10px;transition:background .2s,transform .18s
+}
+#app>.access .passwrap button:hover,#app>.access .browse:hover,#app>.register-shell .browse:hover,#app>.access .textbtn:hover{background:#c9a66b24!important}
+#app>.access .access-form .error:not(:empty),#app>.register-shell #reg .error:not(:empty){background:#512722!important;color:#ffdfd7!important;border:1px solid #fbb9aa66;border-radius:8px;padding:9px;overflow-wrap:anywhere}
+#app>.access .access-foot{border-top:1px solid #ffffff26;color:#dce9e2}
+#app>.access .hostmark{color:#dfc79c}
+#app>.register-shell #reg details{border:1px solid #c9a66b66;border-radius:10px;padding:9px 12px;background:#0e2c25aa;color:#f1dbaf}
+#app>.register-shell #reg details summary{cursor:pointer;min-height:30px;padding-top:4px}
+#app>.register-shell .register-grid{gap:6px 12px}
+#app>.register-shell #reg>br{display:none}
+#app>.register-shell #reg>button{margin-top:14px}
+#app>.register-shell .register-card .muted:last-child{font-size:12px;margin-bottom:0}
+body:has(#app>.access) #aq-theme,body:has(#app>.register-shell) #aq-theme{bottom:12px;left:12px;z-index:50}
+body:has(#app>.access) #aq-cloud-status[data-v3-kind=error],body:has(#app>.register-shell) #aq-cloud-status[data-v3-kind=error]{bottom:56px!important}
+@media(max-width:900px){
+ #app>.access,#app>.register-shell{display:flex;flex-direction:column;align-items:stretch;justify-content:center}
+ #app>.access>.access-brand,#app>.register-shell>.register-visual{padding:22px 22px 0!important;display:flex!important;gap:4px}
+ #app>.access .brandmark,#app>.register-shell .brandmark{width:42px;height:42px;border-radius:12px}
+ #app>.access .brandname,#app>.register-shell .brandname{font-size:24px;margin:2px 0}
+ #app>.access .access-brand h1,#app>.register-shell .register-visual h1{font-size:clamp(23px,5vw,32px);margin:7px 0}
+ #app>.access .access-brand>p,#app>.register-shell .register-visual>p{margin:0;font-size:13px}
+ #app>.access .access-brand>p:last-of-type,#app>.register-shell .register-visual>p:last-of-type,#app>.access .access-badges,#app>.register-shell .register-points{display:none!important}
+ #app>.access>.access-panel,#app>.register-shell>.register-card{padding:15px 14px 64px!important}
+ #app>.access .access-form,#app>.register-shell .register-card .card.login{padding:20px!important;border-radius:20px!important}
+ #app>.register-shell .register-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){#app>.access::before,#app>.access::after,#app>.register-shell::before,#app>.register-shell::after{animation:none!important}#app>.access *,#app>.register-shell *{transition:none!important}}
+@supports not (backdrop-filter:blur(1px)){#app>.access .access-form,#app>.register-shell .register-card .card.login{background:#102e28ed!important}}
