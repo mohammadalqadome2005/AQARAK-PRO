@@ -69,12 +69,13 @@ const AqarakCloud = (() => {
  if(!saved?.access_token||!saved?.refresh_token)return null;
  sessionEpoch++;setSession(saved);try{if(!await pull(true))throw Error("فشل تحميل البيانات");return {token:saved.username,role:saved.role}}catch(e){setSession(null);throw e}
  }
- async function register({username,name,email,password}){
+ async function register({username,name,email,password,invite_code}){
  const u=String(username).trim().toLowerCase(),n=String(name).trim(),e=String(email).trim().toLowerCase();
  if(!/^[a-z0-9_.-]{3,40}$/.test(u)||!n||n.length>80||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)||password.length<8)throw Error("تحقق من البيانات وكلمة المرور");
- const data=await request("/auth/v1/signup",{body:{email:e,password,data:{aqarak_signup:"customer_v1",username:u,display_name:n}}});
+ const data=await request("/auth/v1/signup",{body:{email:e,password,data:{aqarak_signup:"customer_v1",username:u,display_name:n,invite_code:String(invite_code||"").trim()}}});
  return {confirmed:!!data?.access_token};
  }
+ async function inviteStaff({username,name,email,role}){await flush();return rpc("aqarak_invite_staff",{p_username:username,p_name:name,p_email:email,p_role:role});}
  async function catalog(){
  const data=await request("/rest/v1/aqarak_demo_catalog?id=eq.1&select=revision,payload");
  if(!Array.isArray(data)||!data[0]?.payload)throw Error("فشل تحميل كتالوج العقارات");return data[0];
@@ -85,7 +86,7 @@ const AqarakCloud = (() => {
  if(old){try{await request("/auth/v1/logout",{body:{},access:old.access_token})}catch{}}revision=-1;baseline="";queued=null;conflict=false;
  }
  async function discard(){if(running||pulling)throw Error("انتظر انتهاء العملية");const previous=queued,wasConflict=conflict;queued=null;conflict=false;try{if(!await pull(true))throw Error("تعذر استعادة البيانات")}catch(e){queued=previous;conflict=wasConflict;status(conflict?"conflict":"error","لم تتم الاستعادة؛ تغييراتك ما زالت محفوظة مؤقتًا.");throw e}}
- return {login,register,restore,catalog,changed,flush,pull,logout,discard,pending:()=>queued?.next||null,hasPending:()=>!!(queued||running||conflict),isSignedIn:()=>!!session,revision:()=>revision};
+ return {login,register,inviteStaff,restore,catalog,changed,flush,pull,logout,discard,pending:()=>queued?.next||null,hasPending:()=>!!(queued||running||conflict),isSignedIn:()=>!!session,revision:()=>revision};
  }
  return {make,canon,payload};
 })();
