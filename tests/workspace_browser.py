@@ -53,7 +53,7 @@ with sync_playwright() as p:
    page.goto(url,wait_until="domcontentloaded")
    page.locator("#login").wait_for()
    assert page.locator("#login-user").evaluate("(e)=>parseFloat(getComputedStyle(e).fontSize)>=16")
-   assert page.locator(".sign-in").evaluate("(e)=>getComputedStyle(e).backgroundColor==='rgb(255, 159, 67)'")
+   assert page.locator(".sign-in").evaluate("(e)=>getComputedStyle(e).backgroundColor==='rgb(239, 68, 68)'")
    if role=="manager":
     assert page.locator(".access").evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage.includes('premium-villa-1.svg')")
     assert page.locator(".access-form").evaluate("(e)=>getComputedStyle(e).backdropFilter.includes('blur')")
