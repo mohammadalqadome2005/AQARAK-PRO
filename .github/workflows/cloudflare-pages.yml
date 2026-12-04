@@ -49,24 +49,48 @@ jobs:
       - name: Verify exact deployed public assets
         run: |
           python - <<'PY'
-          import time, urllib.request, hashlib
+          import time, urllib.request, urllib.error, hashlib, json, subprocess
           from pathlib import Path
+          from concurrent.futures import ThreadPoolExecutor
           base="https://aqarak-pro.pages.dev/"
-          files=["index.html","aqarak-cloud.js","assets/premium-v3.css","assets/premium-v3.js","assets/v7-experience.css","assets/v7-experience.js","sw.js","manifest.webmanifest"]
+          files=["index.html","aqarak-cloud.js","assets/premium-v3.css","assets/premium-v3.js","assets/v7-experience.css","assets/v7-experience.js","sw.js","manifest.webmanifest","release.json"]
+          commit=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+          def check(path):
+              try:
+                  req=urllib.request.Request(base+path+"?release="+str(time.time_ns()),headers={"Cache-Control":"no-cache","User-Agent":"Mozilla/5.0 AQARAK-release-check"})
+                  with urllib.request.urlopen(req,timeout=10) as response:
+                      body=response.read()
+                      status=response.status
+                      content_type=response.headers.get("Content-Type","")
+                      final_url=response.geturl().split("?")[0]
+                      if path=="release.json":
+                          try:
+                              actual=json.loads(body).get("commit")
+                          except (ValueError,AttributeError):
+                              actual=None
+                          ok=actual==commit
+                          detail="commit="+str(actual) if actual and len(str(actual))==40 else "missing commit marker"
+                      else:
+                          expected=Path(path).read_bytes()
+                          ok=hashlib.sha256(body).digest()==hashlib.sha256(expected).digest()
+                          detail=f"received={len(body)} expected={len(expected)}"
+                      return path,ok,f"HTTP {status} {content_type} {detail} final={final_url}"
+              except urllib.error.HTTPError as e:
+                  return path,False,f"HTTP {e.code} final={e.geturl().split('?')[0]} content-type={e.headers.get('Content-Type','')}"
+              except Exception as e:
+                  return path,False,f"{type(e).__name__}: {e}"
           pending=set(files)
-          for attempt in range(40):
-              for path in list(pending):
-                  try:
-                      req=urllib.request.Request(base+path+"?release="+str(time.time_ns()),headers={"Cache-Control":"no-cache"})
-                      with urllib.request.urlopen(req,timeout=8) as response:
-                          if hashlib.sha256(response.read()).digest()==hashlib.sha256(Path(path).read_bytes()).digest():
-                              pending.remove(path)
-                              print("PASS Cloudflare deployed "+path,flush=True)
-                  except Exception:
-                      pass
-              if not pending:
-                  break
-              time.sleep(5)
+          with ThreadPoolExecutor(max_workers=5) as executor:
+              for attempt in range(18):
+                  for path,ok,detail in executor.map(check, sorted(pending)):
+                      if ok:
+                          pending.remove(path)
+                          print("PASS Cloudflare deployed "+path+" "+detail,flush=True)
+                      elif attempt in (0,5,11,17):
+                          print("DIAG "+path+" "+detail,flush=True)
+                  if not pending:
+                      break
+                  time.sleep(5)
           assert not pending,"Cloudflare production does not match this commit: "+", ".join(sorted(pending))
           print("PASS official Cloudflare URL matches source commit",flush=True)
           PY
