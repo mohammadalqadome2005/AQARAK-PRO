@@ -121,6 +121,9 @@ with sync_playwright() as p:
     assert page.locator(".v41-customer-stat").count()==3
     assert page.locator(".v7-customer-overview").count()==1
     assert page.locator(".v7-customer-card").count()==3
+    # Comparison is intentionally inside the expandable property actions.
+    page.locator("#publicgrid .property").first.locator(".actions details > summary").click()
+    expect(page.locator('#publicgrid button[onclick^="aqCompare("]').first).to_be_visible()
     page.locator('#publicgrid button[onclick^="aqCompare("]').first.click()
     assert page.locator('#publicgrid button[onclick^="aqCompare("]').first.get_attribute("aria-pressed")=="true"
     page.locator('#publicgrid button[onclick^="aqCompare("]').first.click()
