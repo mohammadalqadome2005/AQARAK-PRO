@@ -32,7 +32,7 @@ function upcoming(){
  return listNode(rows.length?rows.map(a=>[a.title,String(a.date).replace('T',' · '),'calendar']):[['لا توجد معاينات قادمة','فتح التقويم','calendar']])
 }
 function latestProperties(){
- const n=el('div','v4-property-grid');for(const p of list('properties').filter(x=>x.status==='available').slice(0,3)){const b=btn('',()=>go('properties'),'v4-property-preview'),img=el('img');img.src=typeof photoFor==='function'?photoFor(p):'assets/properties/premium-villa-1.svg';if(typeof img.src!=='string'||!img.src)img.src='assets/properties/premium-villa-1.svg';img.onerror=()=>{img.onerror=null;img.src='assets/properties/premium-villa-1.svg'};img.alt='صورة توضيحية';b.append(img,el('strong','',p.title),el('span','v3-muted',p.area),el('b','',money(p.price)));n.append(b)}if(!n.children.length)n.append(el('p','v3-muted','لا توجد عقارات متاحة'));return n
+ const n=el('div','v4-property-grid');for(const p of list('properties').filter(x=>x.status==='available').slice(0,3)){const b=btn('',()=>go('properties'),'v4-property-preview'),picture=el('div');picture.innerHTML=propertyPhoto(p);const img=picture.querySelector('img');img.alt='صورة عقارية توضيحية';b.append(img,el('strong','',p.title),el('span','v3-muted',p.area),el('b','',money(p.price)));n.append(b)}if(!n.children.length)n.append(el('p','v3-muted','لا توجد عقارات متاحة'));return n
 }
 function dashboard(r,m){
  if(m.querySelector('.v3-dashboard'))return;
