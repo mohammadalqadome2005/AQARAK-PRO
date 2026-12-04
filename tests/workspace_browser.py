@@ -68,6 +68,9 @@ with sync_playwright() as p:
     page.locator(".access-form button[onclick='registerView()']").click()
     page.locator("#reg").wait_for()
     assert page.locator("#signup-email").evaluate("(e)=>parseFloat(getComputedStyle(e).fontSize)>=16")
+    page.locator(".v7-password-toggle").click()
+    assert page.locator("#reg [name=password]").get_attribute("type")=="text"
+    page.locator(".v7-password-toggle").click()
     assert page.locator(".register-shell").evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage.includes('premium-villa-1.svg')")
     assert page.locator(".register-card .card.login").evaluate("(e)=>getComputedStyle(e).backdropFilter.includes('blur')")
     page.locator("#signup-email").fill("qa@example.net")
@@ -90,10 +93,15 @@ with sync_playwright() as p:
    if role!="customer":
     page.locator(f'.v3-dashboard[data-role="{role}"]').wait_for()
     assert page.locator(".v3-metric").count()==4
+    assert page.locator(".v7-role-banner").count()==1
+    assert page.locator(".v7-notice-count").count()==1
     assert page.evaluate("db.accounts.every(a=>!(\"password\" in a))")
     assert page.locator(f'.v41-analytics-grid[data-role="{role}"]').count()==1
     assert page.locator(".v3-metric").first.evaluate("(e)=>getComputedStyle(e).backgroundColor==='rgb(25, 28, 31)' || getComputedStyle(e).backgroundColor==='rgb(20, 25, 31)'")
     if role in ["manager","accountant"]:
+     page.locator(".v7-finance select").select_option("3")
+     assert page.locator(".v7-finance svg circle").count()==6
+     assert page.locator(".v7-finance-kpis > div").count()==3
      page.locator(".v41-control").first.click()
      assert page.locator(".v3-bar-group").count()==3
      page.locator(".v41-control").last.click()
@@ -105,6 +113,9 @@ with sync_playwright() as p:
     assert page.locator(".v3-store-filters").count()==1
     assert page.locator(".cw-customer-nav button").count()==4
     assert page.locator(".v41-customer-stat").count()==3
+    page.locator(".v7-sort[data-kind=public] select").select_option("price-low")
+    assert page.evaluate("(()=>{const a=aqV7SortProperties(db.properties,'public');return a.every((x,i)=>!i||a[i-1].price<=x.price)})()")
+    page.locator(".v7-sort[data-kind=public] select").select_option("default")
     for key in ["favorites","requests","account","home"]:
      page.locator(f'.cw-customer-nav button[data-section="{key}"]').click()
      assert page.locator(f'.cw-customer-nav button[data-section="{key}"]').get_attribute("aria-current")=="page"
@@ -157,6 +168,9 @@ with sync_playwright() as p:
       assert page.evaluate("db.deals.at(-1).kind==='rent'&&db.deals.at(-1).customer_id===db.customers.at(-1).id")
       print(f"PASS manual buyer and tenant, validation and reuse {width}",flush=True)
      page.evaluate("go('properties')")
+     page.locator(".v7-sort[data-kind=office] select").select_option("price-high")
+     assert page.evaluate("(()=>{const a=aqV7SortProperties(db.properties,'office');return a.every((x,i)=>!i||a[i-1].price>=x.price)})()")
+     page.locator(".v7-sort[data-kind=office] select").select_option("default")
      page.locator(".v3-view-toggle button").nth(1).click()
      assert page.locator("#propgrid.v3-office-list").count()==1
      page.locator("#search").fill("عمان")
