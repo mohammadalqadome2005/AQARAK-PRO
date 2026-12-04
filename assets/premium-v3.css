@@ -269,3 +269,76 @@ button,input,select,textarea{font-size:16px;line-height:1.5}
 .v3-title{padding:14px 18px;background:linear-gradient(120deg,var(--v3-surface),var(--v3-soft));border:1px solid var(--v3-border);border-radius:15px}
 @media(max-width:650px){.v4-property-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#main>.v3-tabs:not(.v3-account-tabs){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}#main>.v3-tabs:not(.v3-account-tabs) button{white-space:nowrap}.v3-title{padding:12px}}
 @media(max-width:380px){.v4-property-grid{grid-template-columns:1fr}}
+
+/* V4.1 — Black & Orange cinematic authentication only. Workspace theme stays Royal Navy. */
+#app>:is(.access,.register-shell){
+ --auth-ink:#161616;--auth-accent:#ff9f43;--auth-gold:#e8bd76;--auth-text:#f0e6d9;--auth-muted:#dfd4c7;
+ background:#161616!important;color:var(--auth-text);min-height:100dvh;overflow:hidden;
+}
+#app>:is(.access,.register-shell)::before{
+ background-image:linear-gradient(105deg,rgba(16,14,13,.83) 0%,rgba(20,17,15,.48) 48%,rgba(13,12,11,.72) 100%),url("https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1800&q=82"),url("./properties/premium-villa-1.svg");
+ background-size:cover;background-position:center;animation:auth-scene-drift 38s ease-in-out infinite alternate;
+}
+#app>:is(.access,.register-shell)::after{
+ background:radial-gradient(ellipse at 17% 28%,#ff9f432c,transparent 42%),radial-gradient(ellipse at 82% 68%,#e8bd7630,transparent 45%),radial-gradient(ellipse at 52% 48%,#f0e6d91a,transparent 46%);
+ filter:blur(45px);animation:auth-mist-drift 20s ease-in-out infinite alternate;
+}
+#app>:is(.access,.register-shell) .brandmark{background:#161616b8;border-color:#e8bd7688;box-shadow:0 8px 30px #0008,0 0 20px #ff9f4325}
+#app>:is(.access,.register-shell) .brandname{color:#f0e6d9;text-shadow:0 3px 16px #000}
+#app>:is(.access,.register-shell) .brandname small{color:#ffd09a;letter-spacing:.08em}
+#app>.access .access-brand h1,#app>.register-shell .register-visual h1{color:#f0e6d9;text-shadow:0 4px 25px #000c;line-height:1.28}
+#app>.access .access-brand>p,#app>.register-shell .register-visual>p{color:#f0e6d9;text-shadow:0 2px 12px #000}
+#app>.access .access-badges span,#app>.register-shell .register-points>div{background:#161616b8!important;border-color:#e8bd7666;color:#f0e6d9}
+#app>.register-shell .register-points small{color:#dfd4c7}
+#app>.access .access-form,#app>.register-shell .register-card .card.login{
+ background:linear-gradient(145deg,rgba(25,24,23,.90),rgba(36,32,29,.78))!important;
+ border:1px solid #e8bd7680!important;border-radius:25px!important;color:#f0e6d9;
+ box-shadow:0 26px 85px #000a,0 0 38px #e8bd7629,inset 0 1px 0 #e8bd762d!important;
+ backdrop-filter:blur(24px) saturate(115%);-webkit-backdrop-filter:blur(24px) saturate(115%);
+ animation:auth-card-enter .45s cubic-bezier(.2,.75,.25,1) both;
+}
+@keyframes auth-card-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+#app>.access .access-form h2,#app>.register-shell .card.login h1{color:#f0e6d9!important;letter-spacing:0;font-weight:800}
+#app>.access .access-form .muted,#app>.register-shell .register-card .muted,#app>.register-shell .aq-password-tip{color:#dfd4c7!important}
+#app>.access .access-form .v3-auth-version,#app>.register-shell .v3-auth-version{color:#ffd09a!important;letter-spacing:.025em}
+#app>.access .aq-auth-note,#app>.register-shell .aq-auth-note{background:#ff9f4314;color:#ffd09a;border:1px solid #e8bd7655}
+#app>.access .access-form label,#app>.register-shell .register-card label{color:#f0e6d9!important;font-size:16px;font-weight:700}
+#app>.access .access-form input:not([type=checkbox]),#app>.register-shell .register-card input:not([type=checkbox]){
+ color:#f0e6d9!important;background:#161616cc!important;border:1px solid #b8a99c60!important;
+ border-radius:12px;min-height:50px;caret-color:#ff9f43;transition:border-color .2s,box-shadow .2s,background .2s;
+}
+#app>.access .access-form input::placeholder,#app>.register-shell .register-card input::placeholder{color:#c8bdb0!important;opacity:1}
+#app>.access .access-form input:focus,#app>.register-shell .register-card input:focus{
+ border-color:#ff9f43!important;background:#242424!important;box-shadow:0 0 0 3px #ff9f4333,0 0 18px #ff9f4318!important;outline:none!important;
+}
+#app>.access .access-form input:autofill,#app>.register-shell .register-card input:autofill{box-shadow:inset 0 0 0 100px #242424!important;-webkit-text-fill-color:#f0e6d9!important}
+#app>.register-shell .register-card input[type=checkbox]{accent-color:#ff9f43}
+#app>.access .sign-in,#app>.register-shell #reg>button{
+ color:#161616!important;background:#ff9f43 linear-gradient(110deg,#ffb36b,#ff9f43 55%,#f28b37)!important;
+ min-height:52px;font-size:18px;font-weight:800;border:1px solid #ffd09a;border-radius:12px;box-shadow:0 5px 22px #ff9f4333;
+ transition:transform .18s,box-shadow .18s,filter .18s;
+}
+#app>.access .sign-in:not(:disabled):hover,#app>.register-shell #reg>button:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 10px 30px #ff9f4355;filter:brightness(1.08)}
+#app>.access .sign-in:not(:disabled):active,#app>.register-shell #reg>button:not(:disabled):active{transform:scale(.98);box-shadow:0 2px 8px #ff9f4333}
+#app>.access .passwrap button,#app>.access .browse,#app>.register-shell .browse,#app>.access .textbtn{
+ color:#f0e6d9!important;background:#24242499!important;border:1px solid #e8bd7660!important;border-radius:12px;min-height:44px;font-weight:650;
+}
+#app>.access .textbtn{color:#ffd09a!important}
+#app>.access .passwrap button:hover,#app>.access .browse:hover,#app>.register-shell .browse:hover,#app>.access .textbtn:hover{background:#ff9f4320!important;border-color:#ff9f43!important}
+#app>.access .access-foot{color:#dfd4c7;border-color:#e8bd7633}
+#app>.access .hostmark{color:#ffd09a}
+#app>.register-shell #reg details{background:#161616a8;color:#ffd09a;border-color:#e8bd7666}
+#app>:is(.access,.register-shell) button:focus-visible{outline:3px solid #ffb36b!important;outline-offset:3px}
+#app:has(>.access,>.register-shell)>#aq-theme{background:#242424!important;color:#f0e6d9!important;border:1px solid #e8bd7666!important}
+@media(max-width:900px){
+ #app>:is(.access,.register-shell)::before{background-position:center;position:fixed;inset:0}
+ #app>:is(.access,.register-shell)::after{position:fixed;inset:-10%}
+ #app>.access .access-form,#app>.register-shell .register-card .card.login{border-radius:20px!important}
+ #app>.access .access-brand h1,#app>.register-shell .register-visual h1{font-size:clamp(24px,5vw,32px)}
+}
+@supports not (backdrop-filter:blur(1px)){#app>.access .access-form,#app>.register-shell .register-card .card.login{background:#242424f5!important}}
+@media(prefers-reduced-motion:reduce){
+ #app>:is(.access,.register-shell)::before,#app>:is(.access,.register-shell)::after,#app>.access .access-form,#app>.register-shell .register-card .card.login{animation:none!important}
+ #app>:is(.access,.register-shell) *{transition:none!important}
+ #app>.access .sign-in,#app>.register-shell #reg>button{transform:none!important}
+}
