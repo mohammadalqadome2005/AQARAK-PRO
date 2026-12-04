@@ -1,0 +1,66 @@
+name: AQARAK live release verification
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/live-release.yml', 'index.html', 'aqarak-cloud.js', 'sw.js']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  published-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - name: Verify deployed files and real sign-in for every seeded account
+        run: |
+          python - <<'PY'
+          import json,time,urllib.request,hashlib
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          url="https://mohammadalqadome2005.github.io/AQARAK-PRO/"
+          expected=Path("aqarak-cloud.js").read_bytes()
+          for attempt in range(45):
+              try:
+                  req=urllib.request.Request(url+"aqarak-cloud.js?release="+str(time.time_ns()),headers={"Cache-Control":"no-cache"})
+                  with urllib.request.urlopen(req,timeout=12) as res:
+                      if hashlib.sha256(res.read()).digest()==hashlib.sha256(expected).digest():
+                          break
+              except Exception:
+                  pass
+              time.sleep(5)
+          else:
+              raise AssertionError("Published V5 cloud code not found")
+          print("PASS published V5 cloud code matches Git checkout",flush=True)
+          html=Path("index.html").read_text()
+          seed=json.JSONDecoder().raw_decode(html[html.index("const seed=")+len("const seed="):])[0]
+          accounts=[a for a in seed["accounts"] if a.get("active") and a.get("password")]
+          assert {a["role"] for a in accounts}=={"manager","employee","accountant","admin","customer"}
+          with sync_playwright() as p:
+              browser=p.chromium.launch()
+              for account in accounts:
+                  role=account["role"]
+                  context=browser.new_context(viewport={"width":390,"height":844},service_workers="block")
+                  page=context.new_page()
+                  errors=[]
+                  page.on("pageerror",lambda e:errors.append(type(e).__name__))
+                  page.goto(url+"?release="+str(time.time_ns()),wait_until="domcontentloaded")
+                  page.locator("#login-user").fill(account["username"])
+                  page.locator("#login-pass").fill(account["password"])
+                  page.locator(".sign-in").click()
+                  page.wait_for_function("(r)=>window.document.querySelector(r==='customer'?'.v3-store-filters':'.v3-dashboard[data-role='+r+']')!==null",arg=role,timeout=45000)
+                  assert page.evaluate("(r)=>db._scope===r && db.accounts.every(a=>!('password' in a))",role)
+                  assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth+2")
+                  assert not errors,"Unexpected browser exception"
+                  print("PASS live browser "+role+" "+account["username"],flush=True)
+                  page.evaluate("()=>logout()")
+                  page.locator("#login-user").wait_for(timeout=20000)
+                  context.close()
+              browser.close()
+          print("PASS all seeded accounts and five roles",flush=True)
+          PY
