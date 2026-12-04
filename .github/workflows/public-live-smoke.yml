@@ -1,4 +1,4 @@
-name: AQARAK public live smoke
+name: AQARAK public live smoke (Cloudflare)
 on:
   push:
     branches: [main]
@@ -9,7 +9,7 @@ permissions:
 jobs:
   public-site:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,11 +23,11 @@ jobs:
           import time, urllib.request, hashlib
           from pathlib import Path
           from playwright.sync_api import sync_playwright
-          url="https://mohammadalqadome2005.github.io/AQARAK-PRO/"
-          files=["index.html","aqarak-cloud.js","assets/premium-v3.js","assets/v7-experience.css","assets/v7-experience.js","sw.js"]
+          url="https://aqarak-pro.pages.dev/"
+          files=["index.html","aqarak-cloud.js","assets/premium-v3.css","assets/premium-v3.js","assets/v7-experience.css","assets/v7-experience.js","sw.js"]
           for path in files:
               expected=hashlib.sha256(Path(path).read_bytes()).digest()
-              for _ in range(20):
+              for _ in range(40):
                   try:
                       req=urllib.request.Request(url+path+"?check="+str(time.time_ns()),headers={"Cache-Control":"no-cache"})
                       with urllib.request.urlopen(req,timeout=10) as res:
