@@ -97,5 +97,70 @@ revoke all on function aqarak_internal.commit_v5(bigint,jsonb) from public,anon,
 grant execute on function aqarak_internal.commit_v5(bigint,jsonb) to authenticated;
 create or replace function public.aqarak_demo_commit(p_expected_revision bigint,p_payload jsonb) returns jsonb
 language sql security invoker set search_path='' as $$select aqarak_internal.commit_v5(p_expected_revision,p_payload)$$;
+
+-- Full customer -> employee -> accountant -> manager workflow, isolated in a rolled-back subtransaction.
+do $qa$
+declare original jsonb; origrev bigint; u record; a jsonb; q jsonb; rr jsonb; prop jsonb; c jsonb; d jsonb; v bigint; did bigint; cid bigint; pid bigint; rid bigint; aid bigint; amount numeric; commission numeric; share numeric; own text; n int; 
+begin
+ select payload,revision into strict original,origrev from aqarak_internal.demo_state where id=1;
+ for u in select id,raw_app_meta_data m from auth.users where raw_app_meta_data->>'aqarak_demo'='true' loop
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',u.id,'role','authenticated','app_metadata',u.m)::text,true);
+  q:=public.aqarak_demo_read(-1)->'payload'; 
+  if q->>'_scope' is distinct from u.m->>'aqarak_role' or exists(select 1 from jsonb_array_elements(q->'accounts') x where x?'password') then raise exception 'identity or password scope failure'; end if;
+  if u.m->>'aqarak_role'='employee' and (jsonb_array_length(q->'accounts')<>1 or jsonb_array_length(q->'expenses')<>0 or jsonb_array_length(q->'goals')<>0 or exists(select 1 from jsonb_array_elements(q->'deals') x where x->'employee_id' is distinct from q->'accounts'->0->'id')) then raise exception 'employee scope failure'; end if;
+  if u.m->>'aqarak_role'='accountant' and (jsonb_array_length(q->'appointments')<>0 or jsonb_array_length(q->'crm')<>0 or jsonb_array_length(q->'requests')<>0 or jsonb_array_length(q->'documents')<>0 or exists(select 1 from jsonb_array_elements(q->'owners') x where x?'phone')) then raise exception 'accountant scope failure'; end if;
+  if u.m->>'aqarak_role'='admin' and (jsonb_array_length(q->'deals')<>0 or jsonb_array_length(q->'customers')<>0 or jsonb_array_length(q->'payments')<>0 or jsonb_array_length(q->'owners')<>0 or exists(select 1 from jsonb_array_elements(q->'properties') x where x?'owner_id')) then raise exception 'admin scope failure'; end if;
+ end loop;
+ begin
+  select id,raw_app_meta_data m into strict u from auth.users where raw_app_meta_data->>'aqarak_username'='customer';
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',u.id,'role','authenticated','app_metadata',u.m)::text,true);
+  rr:=public.aqarak_demo_read(-1); q:=rr->'payload';v:=(rr->>'revision')::bigint;own:=u.m->>'aqarak_username';
+  select x into strict prop from jsonb_array_elements(q->'properties') x where x->>'status'='available' and x->>'offer'='sale' limit 1;
+  pid:=(prop->>'id')::bigint;
+  select x into strict c from jsonb_array_elements(q->'customers') x where x->>'account'=own limit 1;
+  cid:=(c->>'id')::bigint;
+  q:=jsonb_set(q,'{requests}',(q->'requests')||jsonb_build_array(jsonb_build_object('id',9000001,'username',own,'property_id',pid,'title',prop->>'title','kind','معاينة','date',(now() at time zone 'Asia/Amman')::date,'status','جديد')));
+  rr:=public.aqarak_demo_commit(v,q);if rr->>'conflict'<>'false' then raise exception 'request commit conflict';end if;
+  v:=(rr->>'revision')::bigint;
+  select (x->>'id')::bigint into strict rid from jsonb_array_elements(rr->'payload'->'requests') x where x->>'username'=own and (x->>'property_id')::bigint=pid and x->>'status'='جديد' limit 1;
+  select id,raw_app_meta_data m into strict u from auth.users where raw_app_meta_data->>'aqarak_username'='employee';
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',u.id,'role','authenticated','app_metadata',u.m)::text,true);
+  q:=public.aqarak_demo_read(-1)->'payload';a:=q->'accounts'->0;
+  if not exists(select 1 from jsonb_array_elements(q->'requests') x where (x->>'id')::bigint=rid) then raise exception 'customer request not received by employee'; end if;
+  q:=jsonb_set(q,'{requests}',(select jsonb_agg(case when (x->>'id')::bigint=rid then jsonb_set(x,'{status}','"تمت المتابعة"') else x end) from jsonb_array_elements(q->'requests') x));
+  aid:=(q->'_nextIds'->>'appointments')::bigint+1;
+  q:=jsonb_set(q,'{appointments}',(q->'appointments')||jsonb_build_array(jsonb_build_object('id',aid,'property_id',pid,'customer_id',cid,'title',prop->>'title','customer',c->>'name','date',to_char((now() at time zone 'Asia/Amman')+interval '1 day','YYYY-MM-DD"T"HH24:MI'),'status','scheduled')));
+  rr:=public.aqarak_demo_commit(v,q);if rr->>'conflict'<>'false' then raise exception 'appointment commit conflict';end if;
+  v:=(rr->>'revision')::bigint;q:=rr->'payload';
+  q:=jsonb_set(q,'{appointments}',(select jsonb_agg(case when (x->>'id')::bigint=aid then jsonb_set(x,'{status}','"completed"') else x end) from jsonb_array_elements(q->'appointments') x));
+  rr:=public.aqarak_demo_commit(v,q);v:=(rr->>'revision')::bigint;q:=rr->'payload';
+  did:=(q->'_nextIds'->>'deals')::bigint+1;amount:=100000;commission:=2000;share:=(q->>'employeeRate')::numeric;
+  d:=jsonb_build_object('id',did,'property_id',pid,'customer_id',cid,'title',prop->>'title','customer',c->>'name','kind','sale','amount',amount,'commission',commission,'commission_rate',.02,'employee_rate',share,'office_rate',round(1-share,2),'employee_commission',round(commission*share,2),'office_commission',commission-round(commission*share,2),'employee_id',a->'id','date',(now() at time zone 'Asia/Amman')::date,'end_date',null);
+  q:=jsonb_set(q,'{deals}',(q->'deals')||jsonb_build_array(d));
+  q:=jsonb_set(q,'{properties}',(select jsonb_agg(case when (x->>'id')::bigint=pid then jsonb_set(x,'{status}','"sold"') else x end) from jsonb_array_elements(q->'properties') x));
+  rr:=public.aqarak_demo_commit(v,q);if rr->>'conflict'<>'false' then raise exception 'deal commit conflict';end if;v:=(rr->>'revision')::bigint;
+  select id,raw_app_meta_data m into strict u from auth.users where raw_app_meta_data->>'aqarak_username'='accountant';
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',u.id,'role','authenticated','app_metadata',u.m)::text,true);
+  q:=public.aqarak_demo_read(-1)->'payload'; select x into strict a from jsonb_array_elements(q->'accounts') x where x->>'role'='accountant';
+  if not exists(select 1 from jsonb_array_elements(q->'deals') x where (x->>'id')::bigint=did) then raise exception 'accountant cannot see new deal';end if;
+  q:=jsonb_set(q,'{payments}',(q->'payments')||jsonb_build_array(jsonb_build_object('id',(q->'_nextIds'->>'payments')::bigint+1,'deal_id',did,'amount',commission,'date',(now() at time zone 'Asia/Amman')::date)));
+  rr:=public.aqarak_demo_commit(v,q);if rr->>'conflict'<>'false' then raise exception 'payment commit conflict';end if;v:=(rr->>'revision')::bigint;q:=rr->'payload';
+  if share>0 then
+   q:=jsonb_set(q,'{payouts}',(q->'payouts')||jsonb_build_array(jsonb_build_object('id',(q->'_nextIds'->>'payouts')::bigint+1,'deal_id',did,'employee_id',d->'employee_id','created_by',a->'id','amount',round(commission*share,2),'date',(now() at time zone 'Asia/Amman')::date)));
+   rr:=public.aqarak_demo_commit(v,q);if rr->>'conflict'<>'false' then raise exception 'payout commit conflict';end if;
+  end if;
+  select id,raw_app_meta_data m into strict u from auth.users where raw_app_meta_data->>'aqarak_username'='manager';
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',u.id,'role','authenticated','app_metadata',u.m)::text,true);
+  q:=public.aqarak_demo_read(-1)->'payload';
+  if not exists(select 1 from jsonb_array_elements(q->'deals') x where (x->>'id')::bigint=did) or not exists(select 1 from jsonb_array_elements(q->'payments') x where (x->>'deal_id')::bigint=did) or not exists(select 1 from jsonb_array_elements(q->'properties') x where (x->>'id')::bigint=pid and x->>'status'='sold') then raise exception 'manager flow missing';end if;
+  select id,raw_app_meta_data m into strict u from auth.users where raw_app_meta_data->>'aqarak_username'='customer';
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',u.id,'role','authenticated','app_metadata',u.m)::text,true);
+  q:=public.aqarak_demo_read(-1)->'payload'; if not exists(select 1 from jsonb_array_elements(q->'deals') x where (x->>'id')::bigint=did) or not exists(select 1 from jsonb_array_elements(q->'payments') x where (x->>'deal_id')::bigint=did) then raise exception 'customer own deal/payment missing';end if;
+  raise exception using errcode='P9001',message='successful workflow rollback';
+ exception when sqlstate 'P9001' then null;end;
+ if (select payload from aqarak_internal.demo_state where id=1) is distinct from original or (select revision from aqarak_internal.demo_state where id=1)<>origrev then raise exception 'QA mutation escaped rollback';end if;
+ perform set_config('request.jwt.claims','{}',true);
+end;$qa$;
+
 -- All existing data remains untouched; only bump revision to invalidate client snapshots.
 update aqarak_internal.demo_state set revision=revision+1,updated_at=clock_timestamp() where id=1;
