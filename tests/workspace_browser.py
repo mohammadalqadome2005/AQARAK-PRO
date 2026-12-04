@@ -26,6 +26,21 @@ _testLogin(r){signed=true;const a=db.accounts.find(x=>x.role===r&&x.active);if(!
 }}}"""
 with sync_playwright() as p:
  browser=p.chromium.launch()
+ # Verify the unmodified public shell before injecting test fixtures.
+ public_context=browser.new_context(service_workers="block")
+ public_page=public_context.new_page()
+ public_errors=[]
+ public_page.on("pageerror",lambda e: public_errors.append(str(e)))
+ public_page.route("**/aqarak-cloud.js",lambda route:route.fulfill(status=200,content_type="application/javascript",body=stub))
+ public_page.route("https://**/*",lambda route:route.abort())
+ public_page.goto(url,wait_until="domcontentloaded")
+ public_page.locator("#login").wait_for()
+ assert public_page.evaluate("db.accounts.length===0 && db.customers.length===0 && db.owners.length===0 && db.deals.length===0 && db.payments.length===0")
+ public_page.locator(".browse").click()
+ public_page.locator(".v3-store-filters").wait_for()
+ assert not public_errors,public_errors
+ print("PASS public shell starts without private bootstrap data",flush=True)
+ public_context.close()
  for width,height in [(1440,900),(390,844),(360,800)]:
   for role in roles:
    context=browser.new_context(viewport={"width":width,"height":height},service_workers="block")
