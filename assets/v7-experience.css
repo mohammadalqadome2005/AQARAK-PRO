@@ -47,3 +47,33 @@ button,input,select,textarea{font-family:inherit}
 .storefront .v7-customer-card{display:grid;gap:4px;min-width:90px;padding:10px;background:#15181c;color:#eef0f2;border:1px solid #373039;text-align:center;border-radius:10px}
 .v7-customer-card strong{font-size:20px;color:#ff8253}
 @media(max-width:700px){.v7-customer-overview{flex-direction:column;align-items:stretch;margin:10px;padding:12px}.v7-customer-card{min-width:0!important}.v7-customer-links{width:100%}}
+
+/* Theme typography contract: sizes, weights and font family never depend on theme.
+   Dark surfaces remain dark; the light workspace uses semantic foreground colors. */
+:root{--v7-font:"IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;--v7-focus:#ff8253}
+:root.aq-dark{color-scheme:dark}
+:root:not(.aq-dark){color-scheme:light;--v3-bg:#f4f3f1;--v3-surface:#ffffff;--v3-text:#20252b;--v3-muted:#515b67;--v3-border:#d6d9dd;--v3-soft:#f1e8e5;--v3-green:#a52e1d;--paper:#f4f3f1;--ink:#20252b;--line:#d6d9dd;--muted:#515b67;--green:#a52e1d;--v7-bg:#f4f3f1;--v7-panel:#fff;--v7-text:#20252b;--v7-muted:#515b67;--v7-border:#d6d9dd;--v7-focus:#a52e1d}
+html,body,button,input,select,textarea,dialog{font-family:var(--v7-font)}
+:root:not(.aq-dark) #main .v3-title,:root:not(.aq-dark) #main .v7-role-banner,:root:not(.aq-dark) .v7-customer-overview{background:linear-gradient(120deg,#fff,#f5e8e4);border-color:#d8b6ad}
+:root:not(.aq-dark) #main .v3-metric strong,:root:not(.aq-dark) #main .v3-list b,:root:not(.aq-dark) #main .v3-stage b,:root:not(.aq-dark) #main .metric b,:root:not(.aq-dark) #main .v41-summary-line strong,:root:not(.aq-dark) #main .v4-property-preview b,:root:not(.aq-dark) .storefront .property .price,:root:not(.aq-dark) .v7-customer-card strong,:root:not(.aq-dark) .v7-task strong,:root:not(.aq-dark) .v41-customer-stat strong{color:#982a20}
+:root:not(.aq-dark) #main .v3-kicker,:root:not(.aq-dark) .v7-eyebrow,:root:not(.aq-dark) #main .cw-fold summary,:root:not(.aq-dark) #main .cw-card-extra summary,:root:not(.aq-dark) .storefront .cw-card-extra summary,:root:not(.aq-dark) .storefront .store-empty b,:root:not(.aq-dark) #main .quicklinks button,:root:not(.aq-dark) #main .aq-nav-pills button{color:#982a20}
+:root:not(.aq-dark) #main .v3-muted,:root:not(.aq-dark) #main .v3-tabs button:not([aria-current=page]):not([aria-selected=true]),:root:not(.aq-dark) .storefront .v3-muted{color:#515b67}
+:root:not(.aq-dark) #main .v3-metric .v3-icon,:root:not(.aq-dark) #main .v3-quick button .v3-icon{color:#982a20;background:#fbe7e1}
+:root:not(.aq-dark) #main th,:root:not(.aq-dark) .storefront th,:root:not(.aq-dark) dialog th{background:#edeff1!important;color:#20252b!important}
+:root:not(.aq-dark) #main input,:root:not(.aq-dark) #main select,:root:not(.aq-dark) #main textarea,:root:not(.aq-dark) .storefront input,:root:not(.aq-dark) .storefront select,:root:not(.aq-dark) dialog input,:root:not(.aq-dark) dialog select,:root:not(.aq-dark) dialog textarea{background:#fff;color:#20252b;border-color:#9ca4ae}
+:root:not(.aq-dark) #main input::placeholder,:root:not(.aq-dark) .storefront input::placeholder,:root:not(.aq-dark) dialog input::placeholder{color:#616b76;opacity:1}
+:root:not(.aq-dark) #main button.secondary,:root:not(.aq-dark) .storefront button.secondary,:root:not(.aq-dark) dialog button.secondary,:root:not(.aq-dark) #main .v41-control:not([aria-pressed=true]),:root:not(.aq-dark) .storefront .v7-customer-card{background:#fff;color:#20252b;border-color:#b9bec5}
+:root:not(.aq-dark) #main button.secondary:hover,:root:not(.aq-dark) .storefront button.secondary:hover,:root:not(.aq-dark) dialog button.secondary:hover{background:#f1e8e5;color:#20252b}
+:root:not(.aq-dark) #main .tag,:root:not(.aq-dark) .storefront .tag{background:#f8e5df;color:#8b281e}
+:root:not(.aq-dark) #main .v3-list button,:root:not(.aq-dark) #main .v3-stage button{color:#20252b}
+:root:not(.aq-dark) #main .v3-list button:hover{color:#982a20}
+:root:not(.aq-dark) #main .v7-finance-content svg text{fill:#515b67}
+:root:not(.aq-dark) #main .v7-finance-content svg line{stroke:#d6d9dd}
+:root:not(.aq-dark) .storefront .store-hero h1,:root:not(.aq-dark) .storefront .store-hero p{color:#fff}
+:root:not(.aq-dark) #app>.access .access-form,:root:not(.aq-dark) #app>.register-shell .register-card .card.login{color:#eef0f2;color-scheme:dark}
+#app>.access .v7-auth-hint,#app>.register-shell .v7-auth-hint{color:#e0e4e8}
+#app>.access .access-foot,#app>.access .access-foot button{color:#e0e4e8}
+#app .mobilebar button.active small,#app .cw-customer-nav button.active small{color:#fff}
+#main .v7-primary{background:linear-gradient(110deg,#971b23,#ae3320)!important}
+:where(button,input,select,textarea,a):focus-visible{outline-color:var(--v7-focus)!important}
+@media print{html,body,#app,#main,dialog{background:#fff!important;color:#111!important}.aq-print *{color:#111!important}}
