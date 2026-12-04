@@ -107,7 +107,7 @@ const priorPublic=publicView;publicView=function(...args){const result=priorPubl
 const priorCards=publicCards;publicCards=function(...args){priorCards(...args);for(const card of document.querySelectorAll('#publicgrid .property')){const a=card.querySelector('.actions'),b=a?.querySelector('button[onclick^="aqDetails("]');if(a&&b){b.classList.add('v3-detail-button');b.textContent='عرض تفاصيل العقار';a.prepend(b)}}};
 const priorDetails=aqDetails;aqDetails=function(id){priorDetails(id);if(!modal.open||own()?.role!=='customer')return;const form=modal.querySelector('form');if(!form)return;const group=el('div','v3-quick');group.append(btn('طلب معاينة',()=>{modal.close();customerAction(id,'معاينة')}),btn('المفضلة',()=>{modal.close();customerAction(id,'مفضلة')}),btn('مقارنة',()=>aqCompare(id)));form.prepend(group)};
 const oldLogin=login;login=function(...args){filters.clear();owner='';const result=oldLogin(...args);const box=app.querySelector('.access-form');if(box&&!box.querySelector('.v3-auth-version'))box.prepend(el('p','v3-auth-version','AQARAK PRO V3 · Premium Workspace'));return result};
-const oldRegister=registerView;registerView=function(...args){const result=oldRegister(...args);app.querySelector('.register-card .login')?.prepend(el('p','v3-auth-version','AQARAK PRO V3'));return result};
+const oldRegister=registerView;registerView=function(...args){const result=oldRegister(...args);app.querySelector('#reg')?.prepend(el('p','v3-auth-version','AQARAK PRO V3'));return result};
 const sourceObserver=new MutationObserver(()=>status());sourceObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
 /* Avoid observer feedback: only update the header when the source changes. */
 sourceObserver.disconnect();
