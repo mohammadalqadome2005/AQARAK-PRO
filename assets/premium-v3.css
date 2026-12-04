@@ -1,12 +1,12 @@
 /* AQARAK PRO V3 — Premium Workspace. Overrides layout, not authorization. */
-:root{--v3-forest:#102e28;--v3-green:#16856b;--v3-gold:#c9a66b;--v3-bg:#f5f7fa;--v3-surface:#fff;--v3-text:#182230;--v3-muted:#64748b;--v3-border:#e1e7e9;--v3-soft:#e9f5f0;--v3-shadow:0 3px 15px #142f2810}
-:root.aq-dark{--v3-bg:#101b1a;--v3-surface:#182925;--v3-text:#f0f5f2;--v3-muted:#a5b9b3;--v3-border:#36504a;--v3-soft:#223e35;--v3-shadow:none}
+:root{--v3-forest:#0f172a;--v3-green:#1e3a5f;--v3-gold:#d4af37;--v3-bg:#f1f5f9;--v3-surface:#fff;--v3-text:#0f172a;--v3-muted:#475569;--v3-border:#d4deea;--v3-soft:#e5edf7;--v3-shadow:0 3px 15px #0f172a10}
+:root.aq-dark{--v3-bg:#0b1220;--v3-surface:#15243a;--v3-text:#f8fafc;--v3-muted:#cbd5e1;--v3-border:#40516b;--v3-soft:#203653;--v3-shadow:none}
 body{font-family:"IBM Plex Sans Arabic",Tajawal,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--v3-bg);color:var(--v3-text)}
 #app:has(>nav.cw-nav)>header{background:var(--v3-surface);color:var(--v3-text);border-bottom:1px solid var(--v3-border);box-shadow:var(--v3-shadow)}
-#app>nav.cw-nav{background:linear-gradient(160deg,#102e28,#08221d);color:#fff;border:0;box-shadow:none;padding:18px 12px}
-#app>nav.cw-nav .cw-link,#app>nav.cw-nav summary,#app>nav.cw-nav .cw-menu-label{color:#e9f3ef}
-#app>nav.cw-nav .cw-link.active,#app>nav.cw-nav .cw-current>summary{background:#c9a66b;color:#102e28}
-#app>nav.cw-nav .cw-link:hover,#app>nav.cw-nav summary:hover{outline:1px solid #c9a66b}
+#app>nav.cw-nav{background:linear-gradient(160deg,#0f172a,#0a1120);color:#fff;border:0;box-shadow:none;padding:18px 12px}
+#app>nav.cw-nav .cw-link,#app>nav.cw-nav summary,#app>nav.cw-nav .cw-menu-label{color:#eaf1fb}
+#app>nav.cw-nav .cw-link.active,#app>nav.cw-nav .cw-current>summary{background:#d4af37;color:#0f172a}
+#app>nav.cw-nav .cw-link:hover,#app>nav.cw-nav summary:hover{outline:1px solid #d4af37}
 .v3-brand{display:block;color:#dfc28a;font-size:12px;letter-spacing:1px;margin:5px 8px 18px}
 #main .card,.storefront .card,.v3-panel{border:1px solid var(--v3-border);background:var(--v3-surface);color:var(--v3-text);border-radius:14px;box-shadow:var(--v3-shadow)}
 #main h1,.storefront h1{letter-spacing:-.025em}
@@ -90,17 +90,17 @@ body{font-family:"IBM Plex Sans Arabic",Tajawal,"Segoe UI",Tahoma,Arial,sans-ser
 #app>.access,#app>.register-shell{
  position:relative;isolation:isolate;min-height:100dvh;width:100%;
  display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
- align-items:center;overflow:hidden;background:#102e28!important;
- color:#f7f5ef;--auth-gold:#c9a66b;--auth-ink:#102e28;
+ align-items:center;overflow:hidden;background:#0f172a!important;
+ color:#f7f5ef;--auth-gold:#d4af37;--auth-ink:#0f172a;
 }
 #app>.access::before,#app>.register-shell::before{
  content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;
- background-image:linear-gradient(90deg,#102e28b8 0%,#102e2852 48%,#102e287d 100%),url("https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1800&q=82"),url("./properties/premium-villa-1.svg");
+ background-image:linear-gradient(90deg,#0f172ab8 0%,#0f172a52 48%,#0f172a7d 100%),url("https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1800&q=82"),url("./properties/premium-villa-1.svg");
  background-size:cover;background-position:center;animation:auth-scene-drift 30s ease-in-out infinite alternate;
 }
 #app>.access::after,#app>.register-shell::after{
  content:"";position:absolute;inset:-12%;z-index:-1;pointer-events:none;
- background:radial-gradient(ellipse at 22% 26%,#c9a66b36,transparent 38%),radial-gradient(ellipse at 78% 72%,#16856b45,transparent 40%),radial-gradient(ellipse at 50% 50%,#ffffff12,transparent 36%);
+ background:radial-gradient(ellipse at 22% 26%,#d4af3736,transparent 38%),radial-gradient(ellipse at 78% 72%,#1e3a5f45,transparent 40%),radial-gradient(ellipse at 50% 50%,#ffffff12,transparent 36%);
  filter:blur(32px);animation:auth-mist-drift 19s ease-in-out infinite alternate;
 }
 @keyframes auth-scene-drift{from{transform:scale(1.015)}to{transform:scale(1.09) translateX(-.8%)}}
@@ -112,53 +112,53 @@ body{font-family:"IBM Plex Sans Arabic",Tajawal,"Segoe UI",Tahoma,Arial,sans-ser
 }
 #app>.access>.access-brand::before,#app>.register-shell>.register-visual::before{display:none!important}
 #app>.access .access-gallery,#app>.register-shell .register-photo{display:none!important}
-#app>.access .brandmark,#app>.register-shell .brandmark{width:64px;height:64px;box-shadow:0 6px 25px #102e285c;border:1px solid #c9a66b9c;background:#102e2870;border-radius:18px}
-#app>.access .brandname,#app>.register-shell .brandname{color:#f9f5eb;margin-top:14px;text-shadow:0 3px 12px #102e28a0;font-size:clamp(25px,3vw,38px)}
+#app>.access .brandmark,#app>.register-shell .brandmark{width:64px;height:64px;box-shadow:0 6px 25px #0f172a5c;border:1px solid #d4af379c;background:#0f172a70;border-radius:18px}
+#app>.access .brandname,#app>.register-shell .brandname{color:#f9f5eb;margin-top:14px;text-shadow:0 3px 12px #0f172aa0;font-size:clamp(25px,3vw,38px)}
 #app>.access .brandname small,#app>.register-shell .brandname small{color:#e8d5ad}
-#app>.access .access-brand h1,#app>.register-shell .register-visual h1{display:block;color:#fff;font-size:clamp(29px,4vw,54px);line-height:1.35;text-shadow:0 3px 24px #102e28d0;margin:25px 0 12px;max-width:620px}
-#app>.access .access-brand>p,#app>.register-shell .register-visual>p{color:#f5f5ed;line-height:1.85;text-shadow:0 2px 8px #102e28d0}
-#app>.access .access-badges span,#app>.register-shell .register-points>div{background:#102e28a8!important;border:1px solid #c9a66b55;color:#fff;backdrop-filter:blur(7px)}
-#app>.register-shell .register-points small{color:#e8f1e9}
+#app>.access .access-brand h1,#app>.register-shell .register-visual h1{display:block;color:#fff;font-size:clamp(29px,4vw,54px);line-height:1.35;text-shadow:0 3px 24px #0f172ad0;margin:25px 0 12px;max-width:620px}
+#app>.access .access-brand>p,#app>.register-shell .register-visual>p{color:#f5f5ed;line-height:1.85;text-shadow:0 2px 8px #0f172ad0}
+#app>.access .access-badges span,#app>.register-shell .register-points>div{background:#0f172aa8!important;border:1px solid #d4af3755;color:#fff;backdrop-filter:blur(7px)}
+#app>.register-shell .register-points small{color:#e2e8f0}
 #app>.access>.access-panel,#app>.register-shell>.register-card{
  display:grid;place-items:center;min-width:0;padding:clamp(18px,4vw,58px)!important;background:transparent!important;
 }
 #app>.access .access-form,#app>.register-shell .register-card .card.login{
  width:min(100%,470px);max-width:100%;position:relative;isolation:isolate;
- color:#fff;background:linear-gradient(145deg,#102e28e8,#143c33c9)!important;
- border:1px solid #c9a66b95!important;border-radius:24px!important;
- padding:clamp(22px,3vw,35px)!important;box-shadow:0 22px 65px #061a18a0,0 0 28px #c9a66b28,inset 0 1px 0 #ffffff26!important;
+ color:#fff;background:linear-gradient(145deg,#0f172ae8,#1e3a5fc9)!important;
+ border:1px solid #d4af3795!important;border-radius:24px!important;
+ padding:clamp(22px,3vw,35px)!important;box-shadow:0 22px 65px #050b16a0,0 0 28px #d4af3728,inset 0 1px 0 #ffffff26!important;
  backdrop-filter:blur(20px) saturate(125%);-webkit-backdrop-filter:blur(20px) saturate(125%);
 }
 #app>.register-shell .register-card .card.login{width:min(100%,510px)}
 #app>.access .access-form h2,#app>.register-shell .card.login h1{font-size:clamp(25px,3vw,33px);color:#fff!important;margin:7px 0 10px}
-#app>.access .access-form .muted,#app>.register-shell .register-card .muted,#app>.register-shell .aq-password-tip{color:#dfebe4!important;line-height:1.6}
+#app>.access .access-form .muted,#app>.register-shell .register-card .muted,#app>.register-shell .aq-password-tip{color:#e2e8f0!important;line-height:1.6}
 #app>.access .access-form .v3-auth-version,#app>.register-shell .v3-auth-version{color:#e8d5ad}
-#app>.access .aq-auth-note,#app>.register-shell .aq-auth-note{background:#c9a66b1a;color:#f0dcb3;border:1px solid #c9a66b55}
-#app>.access .access-form label,#app>.register-shell .register-card label{color:#f6f8f5!important;font-weight:650;line-height:1.5}
+#app>.access .aq-auth-note,#app>.register-shell .aq-auth-note{background:#d4af371a;color:#f0dcb3;border:1px solid #d4af3755}
+#app>.access .access-form label,#app>.register-shell .register-card label{color:#f8fafc!important;font-weight:650;line-height:1.5}
 #app>.access .access-form input:not([type=checkbox]),#app>.register-shell .register-card input:not([type=checkbox]){
- color:#fff!important;background:#0c2822aa!important;border:1px solid #ffffff38!important;
+ color:#fff!important;background:#0b172caa!important;border:1px solid #ffffff38!important;
  border-radius:10px;min-height:46px;caret-color:#f0d6a4;transition:background .2s,border-color .2s,box-shadow .2s;
 }
-#app>.access .access-form input::placeholder,#app>.register-shell .register-card input::placeholder{color:#c3d3ca!important;opacity:1}
-#app>.access .access-form input:focus,#app>.register-shell .register-card input:focus{border-color:#e2c899!important;box-shadow:0 0 0 3px #c9a66b38!important;background:#123d33ed!important;outline:none!important}
-#app>.access .access-form input:autofill,#app>.register-shell .register-card input:autofill{box-shadow:inset 0 0 0 100px #123d33!important;-webkit-text-fill-color:#fff}
-#app>.register-shell .register-card input[type=checkbox]{accent-color:#c9a66b;width:18px!important;height:18px;vertical-align:middle}
+#app>.access .access-form input::placeholder,#app>.register-shell .register-card input::placeholder{color:#d1dced!important;opacity:1}
+#app>.access .access-form input:focus,#app>.register-shell .register-card input:focus{border-color:#e2c899!important;box-shadow:0 0 0 3px #d4af3738!important;background:#1e3a5fed!important;outline:none!important}
+#app>.access .access-form input:autofill,#app>.register-shell .register-card input:autofill{box-shadow:inset 0 0 0 100px #1e3a5f!important;-webkit-text-fill-color:#fff}
+#app>.register-shell .register-card input[type=checkbox]{accent-color:#d4af37;width:18px!important;height:18px;vertical-align:middle}
 #app>.access .sign-in,#app>.register-shell #reg>button{
- color:#102e28!important;background:linear-gradient(135deg,#c9a66b,#e4c995)!important;
+ color:#0f172a!important;background:linear-gradient(135deg,#d4af37,#e4c995)!important;
  font-weight:800;width:100%;min-height:48px;border-radius:11px;border:1px solid #e4c995;
- box-shadow:0 5px 18px #c9a66b33;transition:transform .18s,box-shadow .18s,filter .18s
+ box-shadow:0 5px 18px #d4af3733;transition:transform .18s,box-shadow .18s,filter .18s
 }
-#app>.access .sign-in:hover,#app>.register-shell #reg>button:hover{transform:translateY(-2px);box-shadow:0 9px 25px #c9a66b55;filter:brightness(1.05)}
+#app>.access .sign-in:hover,#app>.register-shell #reg>button:hover{transform:translateY(-2px);box-shadow:0 9px 25px #d4af3755;filter:brightness(1.05)}
 #app>.access .sign-in:active,#app>.register-shell #reg>button:active{transform:scale(.98)}
 #app>.access .sign-in:disabled,#app>.register-shell #reg>button:disabled{opacity:.72;cursor:wait}
 #app>.access .passwrap button,#app>.access .browse,#app>.register-shell .browse,#app>.access .textbtn{
- color:#f7f3e7!important;background:#ffffff0d!important;border:1px solid #c9a66b66!important;border-radius:10px;transition:background .2s,transform .18s
+ color:#f7f3e7!important;background:#ffffff0d!important;border:1px solid #d4af3766!important;border-radius:10px;transition:background .2s,transform .18s
 }
-#app>.access .passwrap button:hover,#app>.access .browse:hover,#app>.register-shell .browse:hover,#app>.access .textbtn:hover{background:#c9a66b24!important}
+#app>.access .passwrap button:hover,#app>.access .browse:hover,#app>.register-shell .browse:hover,#app>.access .textbtn:hover{background:#d4af3724!important}
 #app>.access .access-form .error:not(:empty),#app>.register-shell #reg .error:not(:empty){background:#512722!important;color:#ffdfd7!important;border:1px solid #fbb9aa66;border-radius:8px;padding:9px;overflow-wrap:anywhere}
-#app>.access .access-foot{border-top:1px solid #ffffff26;color:#dce9e2}
+#app>.access .access-foot{border-top:1px solid #ffffff26;color:#e2e8f0}
 #app>.access .hostmark{color:#dfc79c}
-#app>.register-shell #reg details{border:1px solid #c9a66b66;border-radius:10px;padding:9px 12px;background:#0e2c25aa;color:#f1dbaf}
+#app>.register-shell #reg details{border:1px solid #d4af3766;border-radius:10px;padding:9px 12px;background:#0e1c32aa;color:#f1dbaf}
 #app>.register-shell #reg details summary{cursor:pointer;min-height:30px;padding-top:4px}
 #app>.register-shell .register-grid{gap:6px 12px}
 #app>.register-shell #reg>br{display:none}
@@ -179,4 +179,71 @@ body:has(#app>.access) #aq-cloud-status[data-v3-kind=error],body:has(#app>.regis
  #app>.register-shell .register-grid{grid-template-columns:minmax(0,1fr)}
 }
 @media(prefers-reduced-motion:reduce){#app>.access::before,#app>.access::after,#app>.register-shell::before,#app>.register-shell::after{animation:none!important}#app>.access *,#app>.register-shell *{transition:none!important}}
-@supports not (backdrop-filter:blur(1px)){#app>.access .access-form,#app>.register-shell .register-card .card.login{background:#102e28ed!important}}
+@supports not (backdrop-filter:blur(1px)){#app>.access .access-form,#app>.register-shell .register-card .card.login{background:#0f172aed!important}}
+
+/* V3.2 Royal Navy — accessible typography and shared component colors. */
+:root{--ink:#0f172a;--green:#1e3a5f;--gold:#d4af37;--paper:#f1f5f9;--line:#d4deea;--navy:#0f172a;--teal:#1e3a5f;--muted:#475569;--brand-navy:#0f172a;--brand-teal:#1e3a5f;--brand-amber:#d4af37;--brand-sand:#f1f5f9}
+:root.aq-dark{--v3-green:#a8c9f5;--ink:#f8fafc;--paper:#0b1220;--line:#40516b;--muted:#cbd5e1;--green:#a8c9f5;--teal:#a8c9f5}
+body{font-size:16px;line-height:1.65}
+button,input,select,textarea{font-size:16px;line-height:1.5}
+#main h1,.storefront h1,.v3-title h1{font-size:clamp(27px,3vw,38px);font-weight:800;line-height:1.4}
+#main h2,.storefront h2,.v3-panel h2{font-size:21px;font-weight:750;line-height:1.45}
+#main h3,.storefront h3{font-size:18px;font-weight:700}
+#main .muted,#main .aq-sub,#main label,#main .v3-muted,.storefront .muted,.storefront label,.v3-legend,.v3-status,.cw-crumb,.cw-page-tools{color:var(--v3-muted);font-size:14px;line-height:1.55}
+#main th,#main td,.storefront td,.storefront th,dialog td,dialog th{font-size:15px;line-height:1.55}
+#main th,.storefront th,dialog th{font-weight:750}
+#main td,.storefront td,dialog td{color:var(--v3-text)}
+#main .v3-metric strong{font-size:clamp(22px,2.5vw,32px);font-weight:800}
+#main .v3-metric .v3-muted{font-size:15px}
+#main .v3-list b,#main .v3-stage button,.v3-kicker,.v3-brand,.v3-legend{font-size:14px}
+#main .v3-stage b{font-size:24px}
+#main .v3-month{font-size:11px}
+#app>nav.cw-nav .cw-group>summary,#app>nav.cw-nav .cw-link{font-size:16px;font-weight:650}
+#app>nav.cw-nav .cw-sub .cw-link{font-size:15px;font-weight:550}
+#app>nav.cw-nav .cw-menu-label{font-size:14px}
+#app>nav.cw-nav .cw-sub{border-color:#ffffff35}
+#app>nav.cw-nav .cw-link.active,#app>nav.cw-nav .cw-current>summary{background:#d4af37;color:#0f172a}
+#app .mobilebar{background:#0f172a;border-top-color:#40516b}
+#app .mobilebar button,#app .mobilebar small{color:#f8fafc}
+#app .mobilebar button.active{background:#d4af37!important;color:#0f172a}
+#app .mobilebar button.active small{color:#0f172a}
+#app .mobilebar small,.cw-customer-nav small{font-size:12px;line-height:1.3}
+#app .cw-customer-nav button{color:var(--v3-text)}
+#app .cw-customer-nav button.active{background:#d4af37;color:#0f172a}
+#main .cw-fold>summary,#main .cw-card-extra>summary,.storefront .cw-card-extra>summary{color:var(--v3-green);font-size:15px}
+#main .metric b,.storefront .price{color:var(--v3-green)}
+#main .v3-quick button,#main .v3-tabs button{font-size:15px}
+#main button:not(.secondary):not(.cw-link):not(.v3-metric):not(.v3-quick button):not(.v3-list button):not(.v3-stage button):not(.v3-tabs button):not(.v3-search-results button),.storefront .actions button:not(.secondary),dialog button:not(.secondary){background:#1e3a5f;color:#fff}
+#main button.secondary,.storefront button.secondary,dialog button.secondary,#app>header button.secondary{background:#e5edf7;color:#1e3a5f;border-color:#c1d1e6}
+#main input,#main select,#main textarea,dialog input,dialog select,dialog textarea,.storefront input,.storefront select{background:var(--v3-surface);color:var(--v3-text);border-color:var(--v3-border);min-width:0}
+#main input::placeholder,dialog input::placeholder,.storefront input::placeholder{color:var(--v3-muted);opacity:1}
+#main .tag,.storefront .tag{background:#e5edf7;color:#1e3a5f;font-size:13px;font-weight:650}
+.storefront .store-city{background:var(--v3-surface);border-color:var(--v3-border);color:var(--v3-text)}
+.storefront .store-city small{color:var(--v3-muted)}
+.storefront .store-city[aria-pressed=true]{border-color:var(--v3-green);background:var(--v3-soft)}
+.storefront .store-notice{background:#f4ecd1;color:#503d05;font-size:14px}
+.storefront .store-hero-content{color:#fff}
+.storefront .store-hero-actions button{background:#d4af37;color:#0f172a}
+.storefront .property h2{font-size:20px}
+.storefront .property .price{font-size:23px;font-weight:800}
+.storefront .property-body p,.storefront .property-body .unit-price{font-size:15px}
+#app>.access .access-form h2,#app>.register-shell .card.login h1{font-size:clamp(29px,3vw,36px)}
+#app>.access .access-form label,#app>.register-shell .register-card label{font-size:16px;color:#fff!important}
+#app>.access .access-form .muted,#app>.register-shell .register-card .muted,#app>.register-shell .aq-password-tip{font-size:15px;color:#e2e8f0!important}
+#app>.access .access-form input,#app>.register-shell .register-card input:not([type=checkbox]){font-size:17px;min-height:49px}
+#app>.access .sign-in,#app>.register-shell #reg>button{font-size:18px;color:#0f172a!important;background:#d4af37!important}
+#app>.access .access-foot,#app>.access .v3-auth-version,#app>.register-shell .aq-auth-note{font-size:13px}
+#app>.access .brandname,#app>.register-shell .brandname{color:#fff}
+#app>.access .access-brand>p,#app>.register-shell .register-visual>p{font-size:16px}
+#app>.access .access-form .error,#app>.register-shell #reg .error{font-size:15px}
+.aq-dark #main .card,.aq-dark #main .metric,.aq-dark #main .toolbar,.aq-dark dialog,.aq-dark .storefront .card{background:var(--v3-surface)!important;color:var(--v3-text);border-color:var(--v3-border)}
+.aq-dark #main th,.aq-dark #main td,.aq-dark .storefront th,.aq-dark .storefront td,.aq-dark dialog th,.aq-dark dialog td{background:#15243a;color:#f8fafc}
+.aq-dark #main th,.aq-dark dialog th{background:#203653}
+.aq-dark #main button.secondary,.aq-dark .storefront button.secondary,.aq-dark dialog button.secondary,.aq-dark #app>header button.secondary{background:#263e60;color:#f8fafc;border-color:#40516b}
+.aq-dark #main .tag,.aq-dark .storefront .tag{background:#263e60;color:#e2e8f0}
+.aq-dark .cw-fold,.aq-dark .aq-stage,.aq-dark .aq-lead,.aq-dark .aq-day,.aq-dark .aq-stage-empty{background:#15243a;color:#f8fafc;border-color:#40516b}
+.aq-dark #main .v3-view-toggle button[aria-pressed=true],.aq-dark .v3-store-filters button[aria-pressed=true]{background:#a8c9f5;color:#0f172a}
+.aq-dark .v3-bar,.aq-dark .v3-dot{background:#a8c9f5}
+.aq-dark .v3-bar.expense,.aq-dark .v3-dot.expense{background:#d4af37}
+@media(max-width:850px){#main h1,.v3-title h1{font-size:28px}#main h2,.v3-panel h2{font-size:19px}#main .v3-metric strong{font-size:23px}#main .v3-metric .v3-muted{font-size:14px}#main .v3-quick button{font-size:14px}#app .mobilebar small,.cw-customer-nav small{font-size:11px}#app>.access .access-brand>p,#app>.register-shell .register-visual>p{font-size:14px}}
+@media(max-width:420px){#main .v3-list b{font-size:13px;max-width:45%;overflow-wrap:anywhere;white-space:normal}#main .v3-list button{gap:6px}#main .v3-metric strong{font-size:22px}.v3-month{font-size:9px!important}.storefront .property h2{font-size:19px}}
