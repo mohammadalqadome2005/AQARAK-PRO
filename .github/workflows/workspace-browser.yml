@@ -1,7 +1,7 @@
 name: AQARAK workspace browser checks
 on:
   push:
-    branches: [feature/clean-workspace-ui]
+    branches: [feature/clean-workspace-ui, feature/cloud-account-registration]
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,3 +26,12 @@ jobs:
         with:
           python-version: '3.12'
       - run: python tests/cloud_auth_smoke.py
+  registration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tests/cloud_signup_smoke.py
