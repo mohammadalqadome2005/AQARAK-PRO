@@ -1,0 +1,67 @@
+name: V7 one-time demo account verification
+on:
+  push:
+    branches: ['qa/v7-one-time-demo-auth']
+    paths: ['.github/workflows/one-time-demo-auth.yml']
+permissions:
+  contents: read
+jobs:
+  demo-verification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - name: One-time verification of existing synthetic demo accounts
+        run: |
+          python - <<'PY'
+          import os,json,re,subprocess,time
+          from playwright.sync_api import sync_playwright
+          # The historic demo fixture was already public. This is a one-time
+          # verification of existing accounts, not a permanent credential source.
+          # No credential values are committed, printed, or uploaded.
+          previous=subprocess.check_output(["git","show","2745b5544685773b35ba73afcf19f6f01962a112:index.html"],text=True)
+          seed=json.loads(re.search(r"const seed=(.*?);\s*(?:const|let|var)",previous,re.S).group(1))
+          roles=["manager","employee","accountant","admin","customer"]
+          config={}
+          for role in roles:
+              account=next(a for a in seed["accounts"] if a["username"]==role and a["role"]==role)
+              config[role]={"username":role,"email":"aqarak-"+role+"@example.com","password":account["password"]}
+          env=dict(os.environ,AQARAK_TEST_ACCOUNTS=json.dumps(config))
+          api=subprocess.run(["python","tests/cloud_auth_smoke.py"],env=env)
+          failures=[]
+          url="https://mohammadalqadome2005.github.io/AQARAK-PRO/"
+          with sync_playwright() as p:
+              browser=p.chromium.launch()
+              for role in roles:
+                  context=browser.new_context(viewport={"width":390,"height":844},service_workers="block")
+                  page=context.new_page()
+                  errors=[]
+                  page.on("pageerror",lambda e:errors.append(type(e).__name__))
+                  try:
+                      page.goto(url+"?qa="+str(time.time_ns()),wait_until="domcontentloaded")
+                      page.locator("#login-user").fill(config[role]["email"])
+                      page.locator("#login-pass").fill(config[role]["password"])
+                      page.locator(".sign-in").click()
+                      page.wait_for_function("(r)=>document.querySelector(r==='customer'?'.v7-customer-overview':'.v3-dashboard[data-role='+r+']')!==null",arg=role,timeout=20000)
+                      assert page.evaluate("(r)=>db._scope===r && db.accounts.every(a=>!('password' in a))",role)
+                      assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth+2")
+                      assert not errors
+                      print("PASS V7 real browser "+role,flush=True)
+                  except Exception as exc:
+                      failures.append(role)
+                      print("FAIL V7 real browser "+role+" "+type(exc).__name__,flush=True)
+                  finally:
+                      context.close()
+              browser.close()
+          if api.returncode or failures:
+              raise SystemExit("Verification failed for one or more checks")
+          print("PASS all five real browser sign-ins and cloud scopes",flush=True)
+          PY
