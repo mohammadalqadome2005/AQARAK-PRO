@@ -19,14 +19,15 @@ function sortControl(kind){
 }
 function markComparison(){for(const b of document.querySelectorAll('#publicgrid button[onclick^="aqCompare("]')){const id=Number(b.getAttribute("onclick").match(/aqCompare\((\d+)\)/)?.[1]);const selected=aqCompareIds.includes(id);b.setAttribute("aria-pressed",String(selected));b.textContent=selected?"ضمن المقارنة ✓":"مقارنة"}}
 function tableTools(root){
+ // Reuse the existing pagination controller, so search and navigation share one state.
+ cwPageTables();
  for(const wrap of root.querySelectorAll(".tablewrap")){
   if(wrap.dataset.v7Ready||wrap.closest(".v3-legacy")||wrap.closest("dialog"))continue;
-  const table=wrap.querySelector("table"),body=table?.tBodies[0];if(!body)continue;
+  const table=wrap.querySelector("table"),body=table?.tBodies[0];if(!body||typeof table.cwFilter!=="function")continue;
   const records=[...body.rows];if(records.length<26||table.querySelector("button,input,select,textarea,a,[onclick]"))continue;
-  const searchText=records.map(r=>r.textContent.toLowerCase());wrap.dataset.v7Ready="true";const controls=Elt("div","v7-table-controls");const search=Elt("input");search.type="search";search.placeholder="بحث في السجلات المعروضة…";search.setAttribute("aria-label","بحث في الجدول");
-  const count=Elt("span","v7-subtle");const prev=button("السابق",()=>{index--;draw()}),next=button("التالي",()=>{index++;draw()});let index=0;const pageSize=20;
-  function draw(){const q=search.value.trim().toLowerCase(),found=records.filter((r,i)=>searchText[i].includes(q));const max=Math.max(0,Math.ceil(found.length/pageSize)-1);index=Math.max(0,Math.min(index,max));const shown=new Set(found.slice(index*pageSize,(index+1)*pageSize));records.forEach(r=>r.hidden=!shown.has(r));count.textContent=found.length?((index*pageSize+1)+"–"+Math.min(found.length,(index+1)*pageSize)+" من "+found.length):"لا توجد نتائج";prev.disabled=index===0;next.disabled=index>=max}
-  search.oninput=()=>{index=0;draw()};controls.append(search,count,prev,next);wrap.before(controls);draw()
+  wrap.dataset.v7Ready="true";const controls=Elt("div","v7-table-controls");const search=Elt("input");search.type="search";search.placeholder="بحث في السجلات المعروضة…";search.setAttribute("aria-label","بحث في الجدول");
+  const count=Elt("span","v7-subtle");const sync=()=>{const bar=wrap.nextElementSibling;count.textContent=bar?.classList.contains("cw-page-tools")?bar.querySelector('[role="status"]')?.textContent||"":""};
+  search.oninput=()=>{table.cwFilter(search.value.trim().toLowerCase());sync()};controls.append(search,count);wrap.before(controls);sync();
  }
 }
 function notifications(){
