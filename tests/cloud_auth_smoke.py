@@ -34,7 +34,24 @@ for role in ["manager","employee","accountant","admin","customer"]:
         assert isinstance(data["revision"],int) and data["revision"]>=0 and isinstance(data["payload"],dict)
         unchanged=req("/rest/v1/rpc/aqarak_demo_read",{"p_revision":data["revision"]},token)
         assert isinstance(unchanged["revision"],int)
-        print(f"PASS {role} cloud read",flush=True)
+        payload=data["payload"]
+        assert payload["_scope"]==role
+        assert all("password" not in a for a in payload["accounts"])
+        if role=="customer":
+            assert len(payload["accounts"])==1 and not payload["owners"] and not payload["expenses"]
+            assert all(c.get("account")==meta["aqarak_username"] for c in payload["customers"])
+            assert all("employee_commission" not in d for d in payload["deals"])
+        elif role=="employee":
+            assert len(payload["accounts"])==1 and not payload["expenses"] and not payload["goals"]
+            assert all(d["employee_id"]==payload["accounts"][0]["id"] for d in payload["deals"])
+        elif role=="accountant":
+            assert not payload["crm"] and not payload["requests"] and not payload["documents"] and not payload["appointments"]
+            assert all("phone" not in o for o in payload["owners"])
+        elif role=="admin":
+            assert not payload["customers"] and not payload["deals"] and not payload["payments"] and not payload["owners"]
+            assert all("owner_id" not in p for p in payload["properties"])
+            assert isinstance(payload["_integrity"],list)
+        print(f"PASS {role} cloud read and least-privilege scope",flush=True)
         # An impossible revision must be rejected before any update.
         result=req("/rest/v1/rpc/aqarak_demo_commit",{"p_expected_revision":-1,"p_payload":data["payload"]},token)
         assert result["conflict"] is True and result["revision"]>=0
