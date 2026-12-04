@@ -31,7 +31,7 @@ with sync_playwright() as p:
    page.goto(url,wait_until="domcontentloaded")
    page.locator("#login").wait_for()
    assert page.locator("#login-user").evaluate("(e)=>parseFloat(getComputedStyle(e).fontSize)>=16")
-   assert page.locator(".sign-in").evaluate("(e)=>getComputedStyle(e).backgroundColor==='rgb(212, 175, 55)'")
+   assert page.locator(".sign-in").evaluate("(e)=>getComputedStyle(e).backgroundColor==='rgb(255, 159, 67)'")
    if role=="manager":
     assert page.locator(".access").evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage.includes('premium-villa-1.svg')")
     assert page.locator(".access-form").evaluate("(e)=>getComputedStyle(e).backdropFilter.includes('blur')")
@@ -68,12 +68,20 @@ with sync_playwright() as p:
    if role!="customer":
     page.locator(f'.v3-dashboard[data-role="{role}"]').wait_for()
     assert page.locator(".v3-metric").count()==4
+    assert page.locator(f'.v41-analytics-grid[data-role="{role}"]').count()==1
+    assert page.locator(".v3-metric").first.evaluate("(e)=>getComputedStyle(e).backgroundColor==='rgb(53, 53, 53)' || getComputedStyle(e).backgroundColor==='rgb(32, 32, 32)'")
+    if role in ["manager","accountant"]:
+     page.locator(".v41-control").first.click()
+     assert page.locator(".v3-bar-group").count()==3
+     page.locator(".v41-control").last.click()
+     assert page.locator(".v3-bar-group").count()==12
     assert page.locator(".v3-page-search input").is_visible()
    if role=="customer":
     page.locator(".v3-store-filters").wait_for()
     page.locator(".cw-customer-nav").wait_for()
     assert page.locator(".v3-store-filters").count()==1
     assert page.locator(".cw-customer-nav button").count()==4
+    assert page.locator(".v41-customer-stat").count()==3
     for key in ["favorites","requests","account","home"]:
      page.locator(f'.cw-customer-nav button[data-section="{key}"]').click()
      assert page.locator(f'.cw-customer-nav button[data-section="{key}"]').get_attribute("aria-current")=="page"
@@ -133,7 +141,7 @@ with sync_playwright() as p:
      assert page.locator("#search").input_value()=="عمان"
     page.evaluate("go('home')")
    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2"),f"Horizontal overflow {role} {width}"
-   assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--v3-forest').trim()==='#0f172a'")
+   assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--v3-forest').trim()==='#161616'")
    assert not errors,(role,width,errors)
    print(f"PASS {role} {width}x{height}",flush=True)
    context.close()
