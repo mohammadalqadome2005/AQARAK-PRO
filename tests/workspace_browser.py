@@ -30,6 +30,8 @@ with sync_playwright() as p:
    page.route("https://**/*",lambda route:route.abort())
    page.goto(url,wait_until="domcontentloaded")
    page.locator("#login").wait_for()
+   assert page.locator("#login-user").evaluate("(e)=>parseFloat(getComputedStyle(e).fontSize)>=16")
+   assert page.locator(".sign-in").evaluate("(e)=>getComputedStyle(e).backgroundColor==='rgb(212, 175, 55)'")
    if role=="manager":
     assert page.locator(".access").evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage.includes('premium-villa-1.svg')")
     assert page.locator(".access-form").evaluate("(e)=>getComputedStyle(e).backdropFilter.includes('blur')")
@@ -43,6 +45,7 @@ with sync_playwright() as p:
     expect(page.locator(".sign-in")).to_be_enabled()
     page.locator(".access-form button[onclick='registerView()']").click()
     page.locator("#reg").wait_for()
+    assert page.locator("#signup-email").evaluate("(e)=>parseFloat(getComputedStyle(e).fontSize)>=16")
     assert page.locator(".register-shell").evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage.includes('premium-villa-1.svg')")
     assert page.locator(".register-card .card.login").evaluate("(e)=>getComputedStyle(e).backdropFilter.includes('blur')")
     page.locator("#signup-email").fill("qa@example.net")
@@ -99,6 +102,7 @@ with sync_playwright() as p:
      assert page.locator("#search").input_value()=="عمان"
     page.evaluate("go('home')")
    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2"),f"Horizontal overflow {role} {width}"
+   assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--v3-forest').trim()==='#0f172a'")
    assert not errors,(role,width,errors)
    print(f"PASS {role} {width}x{height}",flush=True)
    context.close()
