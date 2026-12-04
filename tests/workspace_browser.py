@@ -53,7 +53,7 @@ with sync_playwright() as p:
    page.goto(url,wait_until="domcontentloaded")
    page.locator("#login").wait_for()
    assert page.locator("#login-user").evaluate("(e)=>parseFloat(getComputedStyle(e).fontSize)>=16")
-   assert page.locator(".sign-in").evaluate("(e)=>getComputedStyle(e).backgroundColor==='rgb(239, 68, 68)'")
+   assert page.locator(".sign-in").evaluate("(e)=>getComputedStyle(e).backgroundColor==='rgb(240, 75, 20)'")
    if role=="manager":
     assert page.locator(".access").evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage.includes('premium-villa-1.svg')")
     assert page.locator(".access-form").evaluate("(e)=>getComputedStyle(e).backdropFilter.includes('blur')")
@@ -92,7 +92,7 @@ with sync_playwright() as p:
     assert page.locator(".v3-metric").count()==4
     assert page.evaluate("db.accounts.every(a=>!(\"password\" in a))")
     assert page.locator(f'.v41-analytics-grid[data-role="{role}"]').count()==1
-    assert page.locator(".v3-metric").first.evaluate("(e)=>getComputedStyle(e).backgroundColor==='rgb(53, 53, 53)' || getComputedStyle(e).backgroundColor==='rgb(32, 32, 32)'")
+    assert page.locator(".v3-metric").first.evaluate("(e)=>getComputedStyle(e).backgroundColor==='rgb(25, 28, 31)' || getComputedStyle(e).backgroundColor==='rgb(20, 25, 31)'")
     if role in ["manager","accountant"]:
      page.locator(".v41-control").first.click()
      assert page.locator(".v3-bar-group").count()==3
@@ -164,7 +164,7 @@ with sync_playwright() as p:
      assert page.locator("#search").input_value()=="عمان"
     page.evaluate("go('home')")
    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2"),f"Horizontal overflow {role} {width}"
-   assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--v3-forest').trim()==='#161616'")
+   assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--v3-forest').trim()==='#0d0f11'")
    assert not errors,(role,width,errors)
    print(f"PASS {role} {width}x{height}",flush=True)
    context.close()
