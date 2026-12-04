@@ -6,7 +6,7 @@ js=(root/"aqarak-cloud.js").read_text()
 base,key=re.search(r'const base="([^"]+)", key="([^"]+)"',js).groups()
 import os
 accounts=json.loads(os.environ.get("AQARAK_TEST_ACCOUNTS") or "{}")
-assert set(accounts)=={"manager","employee","accountant","admin","customer"},"Configure private AQARAK_TEST_ACCOUNTS CI secret for all five roles"
+
 def req(path,body=None,token=None):
     h={"apikey":key,"Content-Type":"application/json"}
     if token:h["Authorization"]="Bearer "+token
@@ -20,6 +20,8 @@ def req(path,body=None,token=None):
 catalog=req("/rest/v1/aqarak_demo_catalog?id=eq.1&select=revision,payload")
 assert catalog and "properties" in catalog[0]["payload"]
 print("PASS public catalog HTTPS",flush=True)
+assert set(accounts)=={"manager","employee","accountant","admin","customer"},"BLOCKED: Configure private AQARAK_TEST_ACCOUNTS CI secret for all five roles; public connection passed, password authentication not tested"
+assert all(isinstance(a,dict) and all(isinstance(a.get(k),str) and a[k] for k in ("username","email","password")) for a in accounts.values()),"Invalid private account configuration"
 failures=[]
 for role in ["manager","employee","accountant","admin","customer"]:
     account=accounts[role]
@@ -60,7 +62,7 @@ for role in ["manager","employee","accountant","admin","customer"]:
         failures.append((role,type(e).__name__,str(e) if isinstance(e,RuntimeError) else "assertion or transport failed"))
     finally:
         if session and session.get("access_token"):
-            try:req("/auth/v1/logout",{},session["access_token"])
+            try:req("/auth/v1/logout?scope=local",{},session["access_token"])
             except Exception:pass
 for role,kind,reason in failures:print(f"FAIL {role}: {kind}: {reason}",flush=True)
 assert not failures,f"{len(failures)} role checks failed"
