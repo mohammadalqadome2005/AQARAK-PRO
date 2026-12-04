@@ -2,7 +2,7 @@
 from pathlib import Path
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 import threading, json
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 ROOT=Path(__file__).resolve().parents[1]
 import os
 os.chdir(ROOT)
@@ -39,8 +39,8 @@ with sync_playwright() as p:
     assert page.locator("#login-pass").get_attribute("type")=="text"
     page.locator(".passwrap button").click()
     page.locator(".sign-in").click()
-    page.locator("#err").wait_for(state="visible")
-    assert page.locator("#err").inner_text()
+    expect(page.locator("#login #err")).to_contain_text("Use isolated browser test session",timeout=10000)
+    expect(page.locator(".sign-in")).to_be_enabled()
     page.locator(".access-form button[onclick='registerView()']").click()
     page.locator("#reg").wait_for()
     assert page.locator(".register-shell").evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage.includes('premium-villa-1.svg')")
