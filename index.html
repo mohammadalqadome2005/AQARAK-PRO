@@ -273,12 +273,12 @@ const aqOriginalEtl=etl;etl=function(){aqOriginalEtl();db.warehouse.fact_transac
 
 // Clean Workspace UI — uses the existing allowed(), go(), publicView() and cloud lifecycle.
 const cwGroups={
- manager:[['الرئيسية','⌂',['home']],['إدارة العقارات','▤',['properties','areas','owners','files','history']],['إدارة العملاء','♙',['customers','crm','requests']],['العمليات','▧',['appointments','calendar','deals','contracts']],['المالية','◈',['payments','finance','commissions']],['التحليلات','▥',['analytics','agentAI','insights','targets']],['إدارة المكتب','⚙',['accounts','marketing','audit']]],
- employee:[['الرئيسية','⌂',['home']],['العقارات','▤',['properties','areas','owners','files','history']],['العملاء','♙',['customers','crm','requests']],['العمليات','▧',['appointments','calendar','deals','contracts']],['أدوات الموظف','✦',['commissions','marketing','agentAI','insights']]],
- accountant:[['الرئيسية','⌂',['home']],['التحصيل','◈',['payments']],['المصاريف','▤',['finance']],['العمولات','▥',['commissions']],['المستندات المالية','▧',['deals','contracts']]],
- admin:[['الرئيسية','⌂',['home']],['المستخدمون','♙',['accounts']],['قاعدة البيانات','▤',['schema']],['الأمان','⚙',['settings','audit']],['أدوات النظام','✦',['agentAI','insights']]]
+ manager:[['الرئيسية','⌂',['home']],['العقارات','▤',['properties','areas','owners','files','history']],['العملاء','♙',['customers','crm','requests']],['العمليات','▧',['appointments','calendar','deals','contracts']],['المالية','◈',['payments','finance','commissions']],['إدارة المكتب','⚙',['analytics','targets','accounts','marketing','audit','agentAI','insights']]],
+ employee:[['الرئيسية','⌂',['home']],['العقارات','▤',['properties','areas','owners','files','history']],['العملاء','♙',['customers','crm','requests']],['العمليات','▧',['appointments','calendar','deals','contracts']],['مساحة عملي','✦',['commissions','marketing','agentAI','insights']]],
+ accountant:[['الرئيسية','⌂',['home']],['المالية','◈',['payments','finance']],['العمولات','▥',['commissions']],['المستندات','▧',['deals','contracts']]],
+ admin:[['الرئيسية','⌂',['home']],['المستخدمون','♙',['accounts']],['إدارة النظام','⚙',['schema','settings','audit','agentAI','insights']]]
 };
-const cwPrimary={manager:['home','properties','customers','analytics'],employee:['home','properties','customers','appointments'],accountant:['home','payments','finance','commissions'],admin:['home','accounts','schema','settings']};
+const cwPrimary={manager:['home','properties','customers','appointments'],employee:['home','properties','customers','appointments'],accountant:['home','payments','commissions','deals'],admin:['home','accounts','schema']};
 const cwIcons={home:'⌂',properties:'▤',customers:'♙',analytics:'▥',appointments:'▧',payments:'◈',finance:'▤',commissions:'▥',accounts:'♙',schema:'▤',settings:'⚙'};
 let cwCollapsed=false,cwOwner='',cwCustomerSection='home';
 function cwRoleGroups(r){
@@ -312,12 +312,10 @@ function cwOffice(){
  const groups=cwRoleGroups(r);n.classList.add('cw-nav');n.classList.toggle('cw-collapsed',cwCollapsed);n.id='cw-office-nav';n.replaceChildren();
  const title=document.createElement('div');title.className='cw-menu-label';title.textContent='مساحة العمل';n.append(title);
  for(const [label,icon,keys] of groups){
-  if(keys.length===1){n.append(cwButton(keys[0],label,icon));continue}
-  const d=document.createElement('details');d.className='cw-group';d.open=keys.includes(page);d.classList.toggle('cw-current',d.open);
-  const s=document.createElement('summary');s.textContent=icon+'  '+label;
-  const box=document.createElement('div');box.className='cw-sub';keys.forEach(k=>box.append(cwButton(k)));
-  d.append(s,box);n.append(d);
-  d.addEventListener('toggle',()=>{if(d.open)for(const other of n.querySelectorAll('.cw-group[open]'))if(other!==d)other.open=false});
+  const active=keys.includes(page),button=cwButton(keys[0],label,icon);
+  button.dataset.workspace=keys[0];button.classList.toggle('active',active);
+  if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+  n.append(button);
  }
  const tools=document.createElement('div');tools.className='cw-top-tools';
  const toggle=document.createElement('button');toggle.className='secondary cw-toggle';toggle.textContent='☰ القائمة';toggle.setAttribute('aria-controls',n.id);toggle.setAttribute('aria-expanded',String(!cwCollapsed));
@@ -331,7 +329,7 @@ function cwOffice(){
   mobile.replaceChildren();
   for(const k of (cwPrimary[r]||[]).filter(allowed)){
    const b=cwButton(k);b.replaceChildren();const icon=document.createElement('span'),label=document.createElement('small');
-   icon.textContent=cwIcons[k]||'•';label.textContent=pages[k];b.append(icon,label);mobile.append(b);
+   const group=groups.find(g=>g[2].includes(k));icon.textContent=group?.[1]||cwIcons[k]||'•';label.textContent=group?.[0]||pages[k];b.append(icon,label);const active=group?group[2].includes(page):page===k;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');mobile.append(b);
   }
   const more=document.createElement('button');more.innerHTML='<span>☰</span><small>المزيد</small>';more.setAttribute('aria-controls',n.id);more.setAttribute('aria-expanded','false');
   more.onclick=()=>more.setAttribute('aria-expanded',String(n.classList.toggle('expanded')));
@@ -416,7 +414,7 @@ function cwApplyCustomer(){
  }
 }
 function cwSelectCustomer(section){
- const previous=cwCustomerSection;cwCustomerSection=section;
+ if(section==='explore')section='home';const previous=cwCustomerSection;cwCustomerSection=section;
  if((previous==='favorites')!==(section==='favorites'))publicView(section==='favorites');
  else cwApplyCustomer();
  window.scrollTo(0,0);
@@ -433,7 +431,7 @@ publicView=function(only=false){
  if(!customer)return;
  const originalFav=list.querySelector('.toolbar>button');if(originalFav)originalFav.classList.add('cw-customer-hidden');
  const nav=document.createElement('div');nav.className='cw-customer-nav';nav.setAttribute('role','navigation');nav.setAttribute('aria-label','تنقل العميل');
- for(const [key,icon,label] of [['home','⌂','الرئيسية'],['explore','⌕','استكشف'],['favorites','♡','المفضلة'],['requests','▧','طلباتي'],['account','♙','حسابي']]){
+ for(const [key,icon,label] of [['home','⌕','استكشف'],['favorites','♡','المفضلة'],['requests','▧','طلباتي'],['account','♙','حسابي']]){
   const b=document.createElement('button');b.type='button';b.dataset.section=key;const i=document.createElement('span'),t=document.createElement('small');i.textContent=icon;t.textContent=label;b.append(i,t);b.onclick=()=>cwSelectCustomer(key);nav.append(b);
  }
  const header=store.querySelector('.store-header');header.after(nav);
