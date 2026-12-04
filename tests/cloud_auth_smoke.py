@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parents[1]
 js=(root/"aqarak-cloud.js").read_text()
 base,key=re.search(r'const base="([^"]+)", key="([^"]+)"',js).groups()
 import os
-accounts=json.loads(os.environ.get("AQARAK_TEST_ACCOUNTS","{}"))
+accounts=json.loads(os.environ.get("AQARAK_TEST_ACCOUNTS") or "{}")
 assert set(accounts)=={"manager","employee","accountant","admin","customer"},"Configure private AQARAK_TEST_ACCOUNTS CI secret for all five roles"
 def req(path,body=None,token=None):
     h={"apikey":key,"Content-Type":"application/json"}
