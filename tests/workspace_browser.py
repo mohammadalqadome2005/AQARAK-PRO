@@ -31,13 +31,19 @@ with sync_playwright() as p:
    page.goto(url,wait_until="domcontentloaded")
    page.locator("#login").wait_for()
    page.evaluate("(r)=>aqCloud._testLogin(r)",role)
+   assert page.locator('link[href="./assets/premium-v3.css"]').count()==1
+   assert page.locator('script[src="./assets/premium-v3.js"]').count()==1
    if role=="customer":
     page.locator(".cw-customer-nav").wait_for()
+    assert page.locator(".v3-store-filters").count()==1
     for key in ["explore","favorites","requests","account","home"]:
      page.locator(f'.cw-customer-nav button[data-section="{key}"]').click()
      assert page.locator(f'.cw-customer-nav button[data-section="{key}"]').get_attribute("aria-current")=="page"
    else:
     page.locator(".cw-nav",).wait_for(state="attached")
+    assert page.locator(".v3-dashboard").get_attribute("data-role")==role
+    assert page.locator(".v3-metric").count()==4
+    assert page.locator(".v3-page-search").count()==1
     if width<=850:
      page.locator(".mobilebar button").last.click()
      assert page.locator(".cw-nav").is_visible()
@@ -45,6 +51,18 @@ with sync_playwright() as p:
      page.evaluate("(k)=>go(k)",dest)
      assert page.evaluate("page")==dest, (role,dest)
      assert page.locator("#main").count()==1
+    if role in ["admin","manager"]:
+     page.evaluate("go('accounts')")
+     assert page.locator(".v3-account-tabs").count()==1
+     page.locator(".v3-account-tabs button").nth(1).click()
+     assert page.locator("#accountform").is_visible()
+    if role in ["manager","employee"]:
+     page.evaluate("go('properties')")
+     page.locator(".v3-view-toggle button").nth(1).click()
+     assert page.locator("#propgrid.v3-office-list").count()==1
+     page.locator("#search").fill("عمان")
+     page.evaluate("go('home');go('properties')")
+     assert page.locator("#search").input_value()=="عمان"
     page.evaluate("go('home')")
    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2"),f"Horizontal overflow {role} {width}"
    assert not errors,(role,width,errors)
