@@ -4,7 +4,7 @@ from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 base,key=re.search(r'const base="([^"]+)", key="([^"]+)"',(root/"aqarak-cloud.js").read_text()).groups()
 import os
-accounts=json.loads(os.environ.get("AQARAK_TEST_ACCOUNTS","{}"))
+accounts=json.loads(os.environ.get("AQARAK_TEST_ACCOUNTS") or "{}")
 assert "admin" in accounts,"Configure private AQARAK_TEST_ACCOUNTS CI secret"
 def request(path,body,token=None):
     h={"apikey":key,"Content-Type":"application/json"}
