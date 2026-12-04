@@ -33,7 +33,12 @@ with sync_playwright() as p:
    page.evaluate("(r)=>aqCloud._testLogin(r)",role)
    assert page.locator('link[href="./assets/premium-v3.css"]').count()==1
    assert page.locator('script[src="./assets/premium-v3.js"]').count()==1
+   if role!="customer":
+    page.locator(f'.v3-dashboard[data-role="{role}"]').wait_for()
+    assert page.locator(".v3-metric").count()==4
+    assert page.locator(".v3-page-search input").is_visible()
    if role=="customer":
+    page.locator(".v3-store-filters").wait_for()
     page.locator(".cw-customer-nav").wait_for()
     assert page.locator(".v3-store-filters").count()==1
     for key in ["explore","favorites","requests","account","home"]:
