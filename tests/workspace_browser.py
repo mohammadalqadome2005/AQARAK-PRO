@@ -204,6 +204,21 @@ with sync_playwright() as p:
       assert "لا توجد نتائج" in controls.inner_text()
       controls.locator("input").fill("")
      page.evaluate("go('home')")
+   # Compare computed typography across both themes, using the actual theme switch.
+   selectors = [".v3-dashboard h1",".v3-metric strong",".v3-metric .v3-muted",".cw-nav .cw-link"] if role!="customer" else [".v7-customer-overview h2",".v7-customer-card strong","#publicgrid .property h2","#publicgrid .property .price"]
+   snapshot = """sels=>sels.map(s=>{const e=document.querySelector(s);if(!e)return null;const c=getComputedStyle(e);return [c.fontFamily,c.fontSize,c.fontWeight,c.lineHeight,c.letterSpacing]})"""
+   assert page.evaluate("document.documentElement.classList.contains('aq-dark')")
+   before=page.evaluate(snapshot,selectors)
+   page.evaluate("aqTheme()")
+   assert not page.evaluate("document.documentElement.classList.contains('aq-dark')")
+   assert page.evaluate(snapshot,selectors)==before,(role,width,"theme typography changed")
+   assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--v3-text').trim()==='#20252b'")
+   if role!="customer":
+    assert page.locator(".v3-metric").first.evaluate("(e)=>getComputedStyle(e).backgroundColor==='rgb(255, 255, 255)'")
+   assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2"),(role,width,"day mode overflow")
+   page.evaluate("aqTheme()")
+   assert page.evaluate(snapshot,selectors)==before
+   print(f"PASS typography stable in light/dark {role} {width}",flush=True)
    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2"),f"Horizontal overflow {role} {width}"
    assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--v3-forest').trim()==='#0d0f11'")
    assert not errors,(role,width,errors)
