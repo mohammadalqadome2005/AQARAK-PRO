@@ -133,6 +133,23 @@ begin
  else
   -- Existing identities may only be changed by admin toggling active; account creation requires Auth trigger.
   if jsonb_typeof(q->'accounts') is distinct from 'array' or jsonb_array_length(q->'accounts')<>jsonb_array_length(s.payload->'accounts') or exists(select 1 from jsonb_array_elements(q->'accounts') n where not exists(select 1 from jsonb_array_elements(s.payload->'accounts') o where o->'id'=n->'id' and (case when r='admin' and o->>'role'<>'admin' then o-'active'=n-'active' else o=n end))) then raise exception 'account mutation denied' using errcode='42501'; end if;
+  -- Operational records: no silent deletion or reassignment of identities.
+  foreach k in array array['areas','owners','customers','history'] loop
+   if jsonb_typeof(q->k) is distinct from 'array' or exists(select 1 from jsonb_array_elements(s.payload->k) o where not exists(select 1 from jsonb_array_elements(q->k) n where n=o)) then raise exception 'existing record is immutable: %',k using errcode='42501'; end if;
+  end loop;
+  if exists(select 1 from jsonb_array_elements(q->'customers') n where not exists(select 1 from jsonb_array_elements(s.payload->'customers') o where n->'id'=o->'id') and (n?'account' or length(trim(coalesce(n->>'name','')))<1 or length(trim(coalesce(n->>'phone','')))<1)) then raise exception 'invalid customer record' using errcode='22023'; end if;
+  if exists(select 1 from jsonb_array_elements(s.payload->'properties') o where not exists(select 1 from jsonb_array_elements(q->'properties') n where n->'id'=o->'id' and (n-'title'-'size'-'rooms'-'details'-'price'-'status'-'owner'-'area')=(o-'title'-'size'-'rooms'-'details'-'price'-'status'-'owner'-'area') and (o->>'status' not in ('sold','rented') or n=o))) then raise exception 'property deletion, reassignment or closed property edit denied' using errcode='42501'; end if;
+  for x in select n from jsonb_array_elements(q->'properties') n where not exists(select 1 from jsonb_array_elements(s.payload->'properties') o where n=o) loop
+   if x->>'status' not in ('available','reserved','archived','sold','rented') or x->>'offer' not in ('sale','rent') or length(trim(coalesce(x->>'title','')))<1 or jsonb_typeof(x->'price') is distinct from 'number' or (x->>'price')::numeric<=0 or jsonb_typeof(x->'size') is distinct from 'number' or (x->>'size')::numeric<=0 or jsonb_typeof(x->'rooms') is distinct from 'number' or (x->>'rooms')::numeric<0 or trunc((x->>'rooms')::numeric)<>(x->>'rooms')::numeric then raise exception 'invalid property' using errcode='22023'; end if;
+   select z into oldp from jsonb_array_elements(s.payload->'properties') z where z->'id'=x->'id';
+   if oldp is null and x->>'status'<>'available' then raise exception 'new property must be available' using errcode='22023'; end if;
+   if x->>'status' in ('sold','rented') and oldp->>'status' is distinct from x->>'status' and not exists(select 1 from jsonb_array_elements(q->'deals') d where d->'property_id'=x->'id' and not exists(select 1 from jsonb_array_elements(s.payload->'deals') o where o->'id'=d->'id')) then raise exception 'property closing requires a deal' using errcode='22023'; end if;
+  end loop;
+  if exists(select 1 from jsonb_array_elements(s.payload->'appointments') o where not exists(select 1 from jsonb_array_elements(q->'appointments') n where n->'id'=o->'id' and n-'status'-'title'-'customer'=o-'status'-'title'-'customer' and (n->>'status'=o->>'status' or (o->>'status'='scheduled' and n->>'status' in ('completed','cancelled'))))) then raise exception 'invalid appointment transition' using errcode='42501'; end if;
+  for x in select n from jsonb_array_elements(q->'appointments') n where not exists(select 1 from jsonb_array_elements(s.payload->'appointments') o where o->'id'=n->'id') loop
+   if x->>'status' is distinct from 'scheduled' or not exists(select 1 from jsonb_array_elements(q->'properties') z where z->'id'=x->'property_id' and z->>'status' in ('available','reserved')) or not exists(select 1 from jsonb_array_elements(q->'customers') z where z->'id'=x->'customer_id') or x->>'date' is null or ((x->>'date')::timestamp at time zone 'Asia/Amman')<=now() then raise exception 'invalid appointment' using errcode='22023'; end if;
+  end loop;
+  if exists(select 1 from jsonb_array_elements(s.payload->'requests') o where not exists(select 1 from jsonb_array_elements(q->'requests') n where n->'id'=o->'id' and n-'status'=o-'status' and (n->>'status'=o->>'status' or (o->>'status'='جديد' and n->>'status'='تمت المتابعة')))) or jsonb_array_length(q->'requests')<>jsonb_array_length(s.payload->'requests') then raise exception 'invalid customer request transition' using errcode='42501'; end if;
   -- Existing financial records are immutable; financial corrections require a separate audited reversal workflow.
   foreach k in array array['deals','payments','payouts','expenses'] loop
    if jsonb_typeof(q->k) is distinct from 'array' or exists(select 1 from jsonb_array_elements(s.payload->k) o where not exists(select 1 from jsonb_array_elements(q->k) n where n->'id'=o->'id' and (case when k='deals' then n-'title'-'customer'=o-'title'-'customer' else n=o end))) then raise exception 'financial history is immutable: %',k using errcode='42501'; end if;
@@ -194,5 +211,47 @@ language sql security invoker set search_path='' as $$select aqarak_internal.com
 revoke all on function public.aqarak_demo_read(bigint),public.aqarak_demo_commit(bigint,jsonb) from public,anon;
 grant execute on function public.aqarak_demo_read(bigint),public.aqarak_demo_commit(bigint,jsonb) to authenticated;
 revoke all on table aqarak_internal.demo_state from public,anon,authenticated;
+-- Transactional live-data checks: accepted test writes are rolled back by subtransaction.
+do $test$
+declare s aqarak_internal.demo_state%rowtype; us record; a jsonb; q jsonb; rr jsonb; p jsonb; d jsonb; eid bigint; n bigint; denied boolean; before_payload jsonb; 
+begin
+ select * into strict s from aqarak_internal.demo_state where id=1;
+ before_payload:=s.payload;
+ if has_table_privilege('authenticated','aqarak_internal.demo_state','SELECT') or has_table_privilege('authenticated','aqarak_internal.demo_state','UPDATE') then raise exception 'raw table still accessible'; end if;
+ for us in select id,raw_app_meta_data m from auth.users where raw_app_meta_data->>'aqarak_demo'='true' loop
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',us.id,'role','authenticated','app_metadata',us.m)::text,true);
+  rr:=public.aqarak_demo_read(-1); if rr->>'revision' is distinct from s.revision::text then raise exception 'read revision mismatch'; end if;
+  if us.m->>'aqarak_role'='customer' then
+   q:=rr->'payload'; 
+   if jsonb_array_length(q->'accounts')<>1 or jsonb_array_length(q->'owners')<>0 or jsonb_array_length(q->'expenses')<>0 or exists(select 1 from jsonb_array_elements(q->'customers') c where c->>'account' is distinct from us.m->>'aqarak_username') or exists(select 1 from jsonb_array_elements(q->'deals') c where c?'employee_commission') then raise exception 'customer scope failure'; end if;
+   begin
+    perform public.aqarak_demo_commit(s.revision,jsonb_set(q,'{favorites}',jsonb_build_array(jsonb_build_object('username','other_user','property_id',1))));
+    raise exception 'cross customer mutation accepted';
+   exception when insufficient_privilege then null; end;
+   select x into p from jsonb_array_elements(q->'properties') x where x->>'status'='available' limit 1;
+   if p is not null then
+    begin
+     rr:=public.aqarak_demo_commit(s.revision,jsonb_set(q,'{favorites}',(q->'favorites')||jsonb_build_array(jsonb_build_object('username',us.m->>'aqarak_username','property_id',p->'id'))));
+     if rr->>'conflict'<>'false' or not exists(select 1 from jsonb_array_elements(rr->'payload'->'favorites') x where x->'property_id'=p->'id') then raise exception 'customer write failure'; end if;
+     raise exception using errcode='P9001',message='rollback fixture';
+    exception when sqlstate 'P9001' then null; end;
+   end if;
+  elsif us.m->>'aqarak_role'='accountant' then
+   select x into d from jsonb_array_elements(s.payload->'deals') x limit 1;
+   select coalesce(max((x->>'id')::bigint),0)+1 into n from jsonb_array_elements(s.payload->'payments') x;
+   begin
+    perform public.aqarak_demo_commit(s.revision,jsonb_set(s.payload,'{payments}',(s.payload->'payments')||jsonb_build_array(jsonb_build_object('id',n,'deal_id',d->'id','amount',(d->>'commission')::numeric+1,'date',current_date))));
+    raise exception 'overpayment accepted';
+   exception when invalid_parameter_value then null; end;
+   begin
+    perform public.aqarak_demo_commit(s.revision,jsonb_set(s.payload,'{payments}','[]'));
+    raise exception 'payment deletion accepted';
+   exception when insufficient_privilege then null; end;
+  end if;
+  rr:=public.aqarak_demo_commit(-1,rr->'payload'); if rr->>'conflict'<>'true' then raise exception 'stale revision accepted'; end if;
+ end loop;
+ if (select payload from aqarak_internal.demo_state where id=1) is distinct from before_payload then raise exception 'fixture escaped rollback'; end if;
+ perform set_config('request.jwt.claims','{}',true);
+end;$test$;
 -- Existing catalog trigger is definer; force all connected browsers to refetch a new revision.
 update aqarak_internal.demo_state set revision=revision+1,updated_at=clock_timestamp() where id=1;
