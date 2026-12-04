@@ -389,7 +389,7 @@ function cwPageTables(){
   const bar=document.createElement('div');bar.className='cw-page-tools';
   const prev=document.createElement('button'),next=document.createElement('button'),info=document.createElement('span');
   prev.type=next.type='button';prev.className=next.className='secondary';prev.textContent='السابق';next.textContent='التالي';info.setAttribute('role','status');
-  let query='';const matched=()=>rows.filter(row=>row.textContent.toLowerCase().includes(query));const update=()=>{const active=matched(),pages=Math.max(1,Math.ceil(active.length/size));p=Math.min(p,pages-1);const visible=new Set(active.slice(p*size,(p+1)*size));rows.forEach(row=>row.hidden=!visible.has(row));prev.disabled=p===0;next.disabled=p>=pages-1;info.textContent=active.length?(p*size+1)+'–'+Math.min(active.length,(p+1)*size)+' من '+active.length:'لا توجد نتائج'};tableEl.cwFilter=q=>{query=q;p=0;update()};
+  const searchText=rows.map(row=>row.textContent.toLowerCase());let query='';const matched=()=>rows.filter((row,i)=>searchText[i].includes(query));const update=()=>{const active=matched(),pages=Math.max(1,Math.ceil(active.length/size));p=Math.min(p,pages-1);const visible=new Set(active.slice(p*size,(p+1)*size));rows.forEach(row=>row.hidden=!visible.has(row));prev.disabled=p===0;next.disabled=p>=pages-1;info.textContent=active.length?(p*size+1)+'–'+Math.min(active.length,(p+1)*size)+' من '+active.length:'لا توجد نتائج'};tableEl.cwFilter=q=>{query=q;p=0;update()};
   prev.onclick=()=>{if(p>0){p--;update()}};next.onclick=()=>{if(!next.disabled){p++;update()}};
   bar.append(prev,info,next);wrap.after(bar);update();
  }
