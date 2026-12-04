@@ -9,11 +9,11 @@ const fmt=n=>money(n);
 const roleOf=()=>current()?.role||"guest";
 let sortBy={public:"default",office:"default"},sortOwner="";
 function syncOwner(){let u=current()?.username||"guest";if(u!==sortOwner){sortOwner=u;sortBy={public:"default",office:"default"}}}
-window.aqV7SortProperties=(items,kind)=>{syncOwner();const m=sortBy[kind];return items.slice().sort((a,b)=>m==="price-low"?a.price-b.price||a.id-b.id:m==="price-high"?b.price-a.price||a.id-b.id:m==="size"?b.size-a.size||a.id-b.id:m==="new"?String(b.created||"").localeCompare(String(a.created||""))||b.id-a.id:0)};
+window.aqV7SortProperties=(items,kind)=>{syncOwner();const m=sortBy[kind];return m==="default"?items:items.slice().sort((a,b)=>m==="price-low"?a.price-b.price||a.id-b.id:m==="price-high"?b.price-a.price||a.id-b.id:m==="size"?b.size-a.size||a.id-b.id:m==="new"?String(b.created||"").localeCompare(String(a.created||""))||b.id-a.id:0)};
 function sortControl(kind){
  syncOwner();const grid=document.getElementById(kind==="public"?"publicgrid":"propgrid");if(!grid||grid.parentElement.querySelector(".v7-sort[data-kind='"+kind+"']"))return;
  const bar=Elt("div","v7-sort");bar.dataset.kind=kind;const label=Elt("label","", "ترتيب العقارات");const select=Elt("select");select.setAttribute("aria-label","ترتيب العقارات");for(const [v,t] of [["default","الترتيب الافتراضي"],["new","الأحدث إضافة"],["price-low","الأقل سعرًا"],["price-high","الأعلى سعرًا"],["size","الأكبر مساحة"]]){const o=Elt("option","",t);o.value=v;select.append(o)}select.value=sortBy[kind];label.append(select);bar.append(label);
- if(kind==="public"){const b=button("إعادة ضبط الفلاتر",()=>{for(const id of ["publicsearch","publiccity","aq-type","aq-max","aq-minsize","aq-rooms"]){const e=document.getElementById(id);if(e){e.value="";e.dispatchEvent(new Event("change"))}}const offer=document.getElementById("publicoffer");if(offer)offer.value="all";sortBy.public="default";select.value="default";aqPublicFilter()});bar.append(b)}
+ if(kind==="public"){const b=button("إعادة ضبط الفلاتر",()=>{for(const id of ["publicsearch","publiccity","aq-type","aq-max","aq-minsize","aq-rooms"]){const e=document.getElementById(id);if(e)e.value=""}const offer=document.getElementById("publicoffer");if(offer)offer.value="all";sortBy.public="default";select.value="default";aqPublicFilter()});bar.append(b)}
  select.onchange=()=>{sortBy[kind]=select.value;if(kind==="public"){publicLimit=24;publicCards(grid.dataset.only==="true")}else{propLimit=24;drawProperties()}};
  grid.before(bar);
 }
@@ -23,9 +23,9 @@ function tableTools(root){
   if(wrap.dataset.v7Ready||wrap.closest(".v3-legacy")||wrap.closest("dialog"))continue;
   const table=wrap.querySelector("table"),body=table?.tBodies[0];if(!body)continue;
   const records=[...body.rows];if(records.length<26||table.querySelector("button,input,select,textarea,a,[onclick]"))continue;
-  wrap.dataset.v7Ready="true";const controls=Elt("div","v7-table-controls");const search=Elt("input");search.type="search";search.placeholder="بحث في السجلات المعروضة…";search.setAttribute("aria-label","بحث في الجدول");
+  const searchText=records.map(r=>r.textContent.toLowerCase());wrap.dataset.v7Ready="true";const controls=Elt("div","v7-table-controls");const search=Elt("input");search.type="search";search.placeholder="بحث في السجلات المعروضة…";search.setAttribute("aria-label","بحث في الجدول");
   const count=Elt("span","v7-subtle");const prev=button("السابق",()=>{index--;draw()}),next=button("التالي",()=>{index++;draw()});let index=0;const pageSize=20;
-  function draw(){const q=search.value.trim().toLowerCase(),found=records.filter(r=>r.textContent.toLowerCase().includes(q));const max=Math.max(0,Math.ceil(found.length/pageSize)-1);index=Math.max(0,Math.min(index,max));const shown=new Set(found.slice(index*pageSize,(index+1)*pageSize));records.forEach(r=>r.hidden=!shown.has(r));count.textContent=found.length?((index*pageSize+1)+"–"+Math.min(found.length,(index+1)*pageSize)+" من "+found.length):"لا توجد نتائج";prev.disabled=index===0;next.disabled=index>=max}
+  function draw(){const q=search.value.trim().toLowerCase(),found=records.filter((r,i)=>searchText[i].includes(q));const max=Math.max(0,Math.ceil(found.length/pageSize)-1);index=Math.max(0,Math.min(index,max));const shown=new Set(found.slice(index*pageSize,(index+1)*pageSize));records.forEach(r=>r.hidden=!shown.has(r));count.textContent=found.length?((index*pageSize+1)+"–"+Math.min(found.length,(index+1)*pageSize)+" من "+found.length):"لا توجد نتائج";prev.disabled=index===0;next.disabled=index>=max}
   search.oninput=()=>{index=0;draw()};controls.append(search,count,prev,next);wrap.before(controls);draw()
  }
 }
