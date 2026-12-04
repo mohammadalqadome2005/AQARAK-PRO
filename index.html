@@ -458,7 +458,7 @@ api=async function(path,data){if(path==='login')return aqCloud.login(data.userna
 const aqLocalLogout=logout;
 logout=async function(){try{await aqCloud.logout();db=structuredClone(aqInitial);aqLocalLogout();await aqGuestCatalog()}catch(e){alert(e.message)}};
 const aqLocalPublic=publicView;
-publicView=function(only=false){if(!token){aqGuestCatalog().then(()=>aqLocalPublic(only)).catch(e=>{aqCloudStatus('error','تعذر تحميل الكتالوج السحابي');alert(e.message)});return}aqLocalPublic(only)};
+publicView=function(only=false){if(!token){return aqGuestCatalog().then(()=>aqLocalPublic(only)).catch(e=>{aqCloudStatus('error','تعذر تحميل الكتالوج السحابي');alert(e.message)})}aqLocalPublic(only)};
 async function aqGuestCatalog(){const c=await aqCloud.catalog();if(token)return;db.properties=c.payload.properties;db.areas=c.payload.areas;db.documents=c.payload.documents;aqCloudStatus('synced','كتالوج سحابي · الإصدار '+c.revision)}
 const aqLocalRegister=registerView;
 registerView=function(){
