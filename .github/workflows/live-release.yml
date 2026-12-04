@@ -39,7 +39,7 @@ jobs:
           else:
               raise AssertionError("Published V5 cloud code not found")
           print("PASS published V5 cloud code matches Git checkout",flush=True)
-          config=json.loads(os.environ.get("AQARAK_TEST_ACCOUNTS","{}"))
+          config=json.loads(os.environ.get("AQARAK_TEST_ACCOUNTS") or "{}")
           assert set(config)=={"manager","employee","accountant","admin","customer"},"Configure private test accounts before release verification"
           accounts=[dict(value,role=role) for role,value in config.items()]
           with sync_playwright() as p:
