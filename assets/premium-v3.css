@@ -339,3 +339,24 @@ body,#app,#main,.storefront{background:var(--v3-bg);color:var(--v3-text)}
 .v41-customer-stat strong{font-size:26px;color:#ffb66e;overflow-wrap:anywhere}
 @media(max-width:850px){.v41-analytics-grid{grid-template-columns:1fr}.v41-customer-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{.aq-print{background:#fff!important;color:#111!important}.aq-print *{color:#111!important}}
+
+/* Legacy component contrast corrections, scoped to signed-in workspaces. */
+#main .quicklinks button,#main .aq-nav-pills button,#main .cw-fold summary,#main .cw-card-extra summary,#main .score b,.storefront .cw-card-extra summary,.storefront .store-empty b{color:#ffb66e}
+#main .quicklinks button,#main .aq-nav-pills button{background:var(--v3-surface);border-color:var(--v3-border)}
+#main .quicklinks button span{color:#ffb66e}
+#main .aq-nav-pills button.active{background:#ff9f43;color:#161616}
+#main .aq-stage h3 span{background:#453329;color:#ffd4a7;border-color:#65513f}
+#main .v3-tabs,#main .v3-search-results{background:var(--v3-surface);border-color:var(--v3-border)}
+#main .v3-tabs button:hover,#main button.secondary:hover,dialog button.secondary:hover,#app>header button.secondary:hover,.storefront button.secondary:hover{background:#493a2d;color:#f0e6d9}
+#app .store-city:hover,#app .store-city[aria-pressed=true]{background:#40362d!important;color:#f0e6d9;border-color:#ff9f43}
+.storefront .store-city::after,.storefront .store-city strong{color:#ffb66e}
+#main .photo-ref,.storefront .photo-ref{background:#242424;color:#ffcf9e}
+dialog #commissionPreview,dialog #officePreview,dialog #employeePreview{background:#30271f;color:#ffcf9e}
+#app .profile,#app .profile small,#app .darna-lockup strong,#app .darna-lockup small{color:#f0e6d9}
+#app .cw-customer-nav button:not(.active){background:transparent;color:#f0e6d9}
+#main .v3-month{color:var(--v3-muted)}
+#main .v41-control-row{direction:rtl}
+#main .v41-control:focus-visible,.storefront .v41-customer-stat:focus-visible{outline:3px solid #ffc17e!important}
+#app .v3-status{background:#40362d;color:#ffd4a7}
+#main .v3-chart{height:185px}
+@media(max-width:420px){#main .v3-chart{height:155px}#main .v3-month{font-size:9px!important}#main .v41-control{font-size:13px}}
