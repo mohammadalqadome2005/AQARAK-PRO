@@ -19,6 +19,7 @@ jobs:
       - run: pip install playwright==1.51.0
       - run: python -m playwright install --with-deps chromium
       - run: python tests/workspace_browser.py
+      - run: python tests/pwa_performance.py
   cloud-auth:
     runs-on: ubuntu-24.04
     timeout-minutes: 6
