@@ -31,11 +31,12 @@ const AqarakCloud = (() => {
  }
  async function login(username,password){
  if(running||queued||pulling||refreshing)throw Error("انتظر اكتمال العملية الحالية");
- const u=String(username).trim().toLowerCase();
- if(!/^[a-z0-9_.-]{3,40}$/.test(u))throw Error("اسم مستخدم غير صالح");
- const data=await request("/auth/v1/token?grant_type=password",{body:{email:"aqarak-"+u+"@example.com",password}});
- const meta=data.user?.app_metadata;
- if(meta?.aqarak_demo!==true||meta?.aqarak_username!==u)throw Error("الحساب غير مفعّل في عقارك");
+ const identifier=String(username).trim().toLowerCase();
+ const emailMode=identifier.includes("@");
+ if(emailMode?!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier):!/^[a-z0-9_.-]{3,40}$/.test(identifier))throw Error("اسم مستخدم أو بريد إلكتروني غير صالح");
+ const data=await request("/auth/v1/token?grant_type=password",{body:{email:emailMode?identifier:"aqarak-"+identifier+"@example.com",password}});
+ const meta=data.user?.app_metadata,u=meta?.aqarak_username;
+ if(meta?.aqarak_demo!==true||typeof u!=="string"||(!emailMode&&u!==identifier))throw Error("الحساب غير مفعّل في عقارك");
  sessionEpoch++;setSession({access_token:data.access_token,refresh_token:data.refresh_token,expires_at:data.expires_at||Math.floor(Date.now()/1000)+data.expires_in,username:u,role:meta.aqarak_role});
  revision=-1;baseline="";conflict=false;try{if(!await pull(true))throw Error("فشل تحميل البيانات");}catch(e){setSession(null);throw e}return {token:u,role:meta.aqarak_role};
  }
@@ -68,6 +69,12 @@ const AqarakCloud = (() => {
  if(!saved?.access_token||!saved?.refresh_token)return null;
  sessionEpoch++;setSession(saved);try{if(!await pull(true))throw Error("فشل تحميل البيانات");return {token:saved.username,role:saved.role}}catch(e){setSession(null);throw e}
  }
+ async function register({username,name,email,password}){
+ const u=String(username).trim().toLowerCase(),n=String(name).trim(),e=String(email).trim().toLowerCase();
+ if(!/^[a-z0-9_.-]{3,40}$/.test(u)||!n||n.length>80||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)||password.length<8)throw Error("تحقق من البيانات وكلمة المرور");
+ const data=await request("/auth/v1/signup",{body:{email:e,password,data:{aqarak_signup:"customer_v1",username:u,display_name:n}}});
+ return {confirmed:!!data?.access_token};
+ }
  async function catalog(){
  const data=await request("/rest/v1/aqarak_demo_catalog?id=eq.1&select=revision,payload");
  if(!Array.isArray(data)||!data[0]?.payload)throw Error("فشل تحميل كتالوج العقارات");return data[0];
@@ -78,7 +85,7 @@ const AqarakCloud = (() => {
  if(old){try{await request("/auth/v1/logout",{body:{},access:old.access_token})}catch{}}revision=-1;baseline="";queued=null;conflict=false;
  }
  async function discard(){if(running||pulling)throw Error("انتظر انتهاء العملية");const previous=queued,wasConflict=conflict;queued=null;conflict=false;try{if(!await pull(true))throw Error("تعذر استعادة البيانات")}catch(e){queued=previous;conflict=wasConflict;status(conflict?"conflict":"error","لم تتم الاستعادة؛ تغييراتك ما زالت محفوظة مؤقتًا.");throw e}}
- return {login,restore,catalog,changed,flush,pull,logout,discard,pending:()=>queued?.next||null,hasPending:()=>!!(queued||running||conflict),isSignedIn:()=>!!session,revision:()=>revision};
+ return {login,register,restore,catalog,changed,flush,pull,logout,discard,pending:()=>queued?.next||null,hasPending:()=>!!(queued||running||conflict),isSignedIn:()=>!!session,revision:()=>revision};
  }
  return {make,canon,payload};
 })();
