@@ -21,7 +21,12 @@ def signin(email,password):
     return ok("/auth/v1/token?grant_type=password",{"email":email,"password":password})
 def verify(email,password,username,role):
     session=signin(email,password)
-    meta=session["user"]["app_metadata"]
+    # Fetch identity directly after fresh password authentication.
+    req=urllib.request.Request(base+"/auth/v1/user",headers={"apikey":key,"Authorization":"Bearer "+session["access_token"]})
+    with urllib.request.urlopen(req,timeout=25) as res:
+        identity=json.load(res)
+    assert identity["id"]==session["user"]["id"]
+    meta=identity["app_metadata"]
     assert meta["aqarak_username"]==username and meta["aqarak_role"]==role
     token=session["access_token"]
     state=ok("/rest/v1/rpc/aqarak_demo_read",{"p_revision":-1},token)
@@ -36,7 +41,7 @@ def signup(suffix,invite="",role="customer"):
     u=prefix+suffix;e=u+"@example.net";pw=secrets.token_urlsafe(24)
     d=ok("/auth/v1/signup",{"email":e,"password":pw,"data":{"aqarak_signup":"customer_v1","username":u,"display_name":"Synthetic QA","invite_code":invite,"role":"admin"}})
     assert d.get("access_token"),"Signup did not return immediate session"
-    assert d["user"]["app_metadata"]["aqarak_role"]==role
+    # Signup response may precede trigger metadata. Verify fresh authenticated identity below.
     ok("/auth/v1/logout",{},d["access_token"])
     print("PASS "+role+" immediate signup",flush=True)
     verify(e,pw,u,role)
