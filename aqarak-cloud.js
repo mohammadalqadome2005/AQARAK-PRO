@@ -35,8 +35,9 @@ const AqarakCloud = (() => {
  const emailMode=identifier.includes("@");
  if(emailMode?!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier):!/^[a-z0-9_.-]{3,40}$/.test(identifier))throw Error("اسم مستخدم أو بريد إلكتروني غير صالح");
  const data=await request("/auth/v1/token?grant_type=password",{body:{email:emailMode?identifier:"aqarak-"+identifier+"@example.com",password}});
- const meta=data.user?.app_metadata,u=meta?.aqarak_username;
- if(meta?.aqarak_demo!==true||typeof u!=="string"||(!emailMode&&u!==identifier))throw Error("الحساب غير مفعّل في عقارك");
+ const verified=await request("/auth/v1/user",{access:data.access_token});
+ const meta=verified?.app_metadata,u=meta?.aqarak_username;
+ if(verified?.id!==data.user?.id||meta?.aqarak_demo!==true||typeof u!=="string"||!["admin","manager","employee","accountant","customer"].includes(meta.aqarak_role)||(!emailMode&&u!==identifier))throw Error("الحساب غير مفعّل في عقارك");
  sessionEpoch++;setSession({access_token:data.access_token,refresh_token:data.refresh_token,expires_at:data.expires_at||Math.floor(Date.now()/1000)+data.expires_in,username:u,role:meta.aqarak_role});
  revision=-1;baseline="";conflict=false;try{if(!await pull(true))throw Error("فشل تحميل البيانات");}catch(e){setSession(null);throw e}return {token:u,role:meta.aqarak_role};
  }
@@ -73,6 +74,8 @@ const AqarakCloud = (() => {
  const u=String(username).trim().toLowerCase(),n=String(name).trim(),e=String(email).trim().toLowerCase();
  if(!/^[a-z0-9_.-]{3,40}$/.test(u)||!n||n.length>80||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)||password.length<8)throw Error("تحقق من البيانات وكلمة المرور");
  const data=await request("/auth/v1/signup",{body:{email:e,password,data:{aqarak_signup:"customer_v1",username:u,display_name:n,invite_code:String(invite_code||"").trim()}}});
+ // The initial signup response can precede persisted trigger metadata.
+ // Never use its role to grant access; the UI performs fresh password login.
  return {confirmed:!!data?.access_token};
  }
  async function inviteStaff({username,name,email,role}){await flush();return rpc("aqarak_invite_staff",{p_username:username,p_name:name,p_email:email,p_role:role});}
