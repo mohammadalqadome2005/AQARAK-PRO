@@ -57,6 +57,8 @@ with sync_playwright() as p:
    page.goto(url,wait_until="domcontentloaded")
    page.locator("#login").wait_for()
    assert_clean_branding(page)
+   assert page.locator(".aq-auth-brand").inner_text()=="عقارك"
+   assert page.locator(".v7-install").evaluate("(e)=>getComputedStyle(e).color===\'rgb(255, 255, 255)\' && getComputedStyle(e).backgroundColor===\'rgb(169, 45, 19)\' && e.getBoundingClientRect().height>=44")
    assert page.locator("#login-user").evaluate("(e)=>parseFloat(getComputedStyle(e).fontSize)>=16")
    assert page.locator(".sign-in").evaluate("(e)=>getComputedStyle(e).backgroundColor==='rgb(240, 75, 20)'")
    if role=="manager":
@@ -98,6 +100,7 @@ with sync_playwright() as p:
    page.evaluate("(r)=>aqCloud._testLogin(r)",role)
    page.locator(".v3-dashboard" if role!="customer" else ".v3-store-filters").wait_for()
    assert_clean_branding(page)
+   assert page.get_by_text("عقارك",exact=True).count()>0
    elapsed=round((time.perf_counter()-started)*1000)
    assert elapsed<5000,(role,width,"workspace render budget",elapsed)
    print(f"PERF workspace {role} {width}x{height}: {elapsed}ms",flush=True)
