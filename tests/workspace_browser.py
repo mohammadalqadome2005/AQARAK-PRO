@@ -187,7 +187,17 @@ with sync_playwright() as p:
     assert original>=4
     assert cards.evaluate_all("(els)=>new Set(els.map(e=>e.querySelector('button[id^=request-]').id)).size===els.length")
     if width>=1100:
-     page.wait_for_function("""()=>{const r=document.querySelector('.aq-reference-rail').getBoundingClientRect();return [...document.querySelectorAll('#publicgrid .property')].some(e=>{const c=e.getBoundingClientRect();return Math.abs(c.left-r.left)<3&&c.top>=r.bottom-2})}""")
+     assert page.locator("#store-list > .cw-fold").count()==0
+     for vw in [1440,1730,1155]:
+      page.set_viewport_size({"width":vw,"height":height})
+      try:
+       page.wait_for_function("""()=>{const g=document.querySelector('#store-list'),r=g.querySelector('.aq-reference-rail').getBoundingClientRect(),a=[...g.querySelectorAll('#publicgrid .property')].map(e=>e.getBoundingClientRect());if(a.length<7||getComputedStyle(g.querySelector('#publicgrid')).display!=='contents')return false;const row=a.filter(c=>Math.abs(c.top-a[3].top)<3);return a.slice(0,3).every(c=>Math.abs(c.top-a[0].top)<3)&&row.length===4&&row.some(c=>Math.abs(c.left-r.left)<3&&Math.abs(c.width-r.width)<3&&c.top>=r.bottom-2)&&a[3].top>a[0].top}""")
+      except Exception:
+       print("CATALOG GEOMETRY",page.evaluate("""()=>[...document.querySelector('#store-list').children].map(e=>({name:e.className,display:getComputedStyle(e).display,rect:e.getBoundingClientRect().toJSON(),cards:e.id==='publicgrid'?[...e.querySelectorAll('.property')].slice(0,8).map(c=>c.getBoundingClientRect().toJSON()):null}))"""),flush=True)
+       page.screenshot(path=str(screens/f"catalog-failure-{vw}.png"))
+       raise
+      print(f"PASS full four-card second row at {vw}",flush=True)
+     page.set_viewport_size({"width":width,"height":height})
     title=cards.first.locator("h2").inner_text()
     page.locator("#publicsearch").fill(title)
     assert cards.count()>0
