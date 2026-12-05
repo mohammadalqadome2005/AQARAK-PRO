@@ -187,7 +187,7 @@ with sync_playwright() as p:
     assert original>=4
     assert cards.evaluate_all("(els)=>new Set(els.map(e=>e.querySelector('button[id^=request-]').id)).size===els.length")
     if width>=1100:
-     page.wait_for_function("""()=>{const r=document.querySelector('.aq-reference-rail').getBoundingClientRect();return [...document.querySelectorAll('#publicgrid .property')].some(e=>{const c=e.getBoundingClientRect();return Math.abs(c.left-r.left)<3&&c.top>=r.bottom-2})}""")
+     page.wait_for_function("""()=>{const g=document.querySelector('#store-list'),r=g.querySelector('.aq-reference-rail').getBoundingClientRect(),a=[...g.querySelectorAll('#publicgrid .property')].map(e=>e.getBoundingClientRect());if(a.length<7||getComputedStyle(g.querySelector('#publicgrid')).display!=='contents')return false;const row=a.filter(c=>Math.abs(c.top-a[3].top)<3);return a.slice(0,3).every(c=>Math.abs(c.top-a[0].top)<3)&&row.length===4&&row.some(c=>Math.abs(c.left-r.left)<3&&Math.abs(c.width-r.width)<3&&c.top>=r.bottom-2)&&a[3].top>a[0].top}""")
     title=cards.first.locator("h2").inner_text()
     page.locator("#publicsearch").fill(title)
     assert cards.count()>0

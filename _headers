@@ -6,3 +6,8 @@
   Cache-Control: no-cache
 /index.html
   Cache-Control: no-cache
+
+/
+  Cache-Control: no-cache
+/assets/brand/reference.css
+  Cache-Control: no-cache
