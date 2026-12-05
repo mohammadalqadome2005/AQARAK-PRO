@@ -24,6 +24,10 @@ isSignedIn:()=>signed,hasPending:()=>false,changed:()=>{},flush:async()=>{},pull
 logout:async()=>{},pending:()=>null,
 _testLogin(r){signed=true;const a=db.accounts.find(x=>x.role===r&&x.active);if(!a)throw Error('missing demo account');db=structuredClone(aqInitial);db._scope=r;db._nextIds=Object.fromEntries(Object.entries(db).filter(([k,v])=>Array.isArray(v)).map(([k,v])=>[k,Math.max(0,...v.map(x=>Number(x.id)||0))]));db.accounts=db.accounts.map(({password,...x})=>x);if(r==='employee'){db.accounts=db.accounts.filter(x=>x.id===a.id);db.deals=db.deals.filter(x=>x.employee_id===a.id);db.payments=db.payments.filter(x=>db.deals.some(d=>d.id===x.deal_id));db.payouts=db.payouts.filter(x=>x.employee_id===a.id);db.expenses=[];db.goals=[];db.audit=[]}if(r==='admin'){db._integrity=[];db.properties=db.properties.map(({owner,owner_id,office_id,...x})=>x);for(const k of ['owners','customers','deals','payments','payouts','expenses','appointments','requests','crm','documents','goals','campaigns','history','favorites','notices'])db[k]=[]}if(r==='accountant'){db.properties=db.properties.filter(x=>db.deals.some(d=>d.property_id===x.id));db.customers=db.customers.filter(x=>db.deals.some(d=>d.customer_id===x.id));db.owners=db.owners.filter(x=>db.properties.some(p=>p.owner_id===x.id)).map(({phone,...x})=>x);db.accounts=db.accounts.filter(x=>x.id===a.id||['employee','manager'].includes(x.role));for(const k of ['appointments','requests','crm','documents','goals','campaigns','history','favorites','notices','audit'])db[k]=[]}if(r==='customer'){db.accounts=db.accounts.filter(x=>x.id===a.id);db.customers=db.customers.filter(x=>x.account===a.username);db.deals=db.deals.filter(x=>db.customers.some(c=>c.id===x.customer_id));db.payments=db.payments.filter(x=>db.deals.some(d=>d.id===x.deal_id));db.properties=db.properties.filter(x=>x.status==='available'||db.deals.some(d=>d.property_id===x.id)).map(({owner,owner_id,office_id,...x})=>x);for(const k of ['owners','payouts','expenses','appointments','crm','documents','goals','campaigns','history','notices','audit'])db[k]=[];db.requests=db.requests.filter(x=>x.username===a.username);db.favorites=db.favorites.filter(x=>x.username===a.username)}refreshRelations();etl();token=a.username;role=r;page='home';return load()}
 }}}"""
+def assert_clean_branding(page):
+ for label in ["Premium Workspace", "AQARAK PRO V7", "AQARAK PRO · V7", "GitHub Pages", "نسخة عرض · بيانات غير حقيقية", "بيانات النسخة التجريبية"]:
+  assert page.get_by_text(label,exact=False).count()==0, label
+
 with sync_playwright() as p:
  browser=p.chromium.launch()
  # Verify the unmodified public shell before injecting test fixtures.
@@ -52,6 +56,7 @@ with sync_playwright() as p:
    page.route(url,lambda route:route.fulfill(status=200,content_type="text/html; charset=utf-8",body=local_html))
    page.goto(url,wait_until="domcontentloaded")
    page.locator("#login").wait_for()
+   assert_clean_branding(page)
    assert page.locator("#login-user").evaluate("(e)=>parseFloat(getComputedStyle(e).fontSize)>=16")
    assert page.locator(".sign-in").evaluate("(e)=>getComputedStyle(e).backgroundColor==='rgb(240, 75, 20)'")
    if role=="manager":
@@ -67,6 +72,7 @@ with sync_playwright() as p:
     expect(page.locator(".sign-in")).to_be_enabled()
     page.locator(".access-form button[onclick='registerView()']").click()
     page.locator("#reg").wait_for()
+    assert_clean_branding(page)
     assert page.locator("#signup-email").evaluate("(e)=>parseFloat(getComputedStyle(e).fontSize)>=16")
     page.locator(".v7-password-toggle").click()
     assert page.locator("#reg [name=password]").get_attribute("type")=="text"
@@ -91,6 +97,7 @@ with sync_playwright() as p:
    started=time.perf_counter()
    page.evaluate("(r)=>aqCloud._testLogin(r)",role)
    page.locator(".v3-dashboard" if role!="customer" else ".v3-store-filters").wait_for()
+   assert_clean_branding(page)
    elapsed=round((time.perf_counter()-started)*1000)
    assert elapsed<5000,(role,width,"workspace render budget",elapsed)
    print(f"PERF workspace {role} {width}x{height}: {elapsed}ms",flush=True)
