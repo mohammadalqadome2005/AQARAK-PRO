@@ -105,9 +105,9 @@ function searchBox(h){
  wrap.addEventListener('focusout',e=>{if(!wrap.contains(e.relatedTarget))results.hidden=true});wrap.append(input,results);h.insertBefore(wrap,h.querySelector('.cw-top-tools')||h.querySelector('.profile'));
 }
 function status(){
- const source=document.getElementById('aq-cloud-status'),h=app.querySelector(':scope>header,.store-header');
- if(!source||!h)return;if(h.classList.contains('store-header')){h.querySelector('.v3-status')?.remove();return;}let node=h.querySelector('.v3-status');if(!node){node=el('span','v3-status');node.setAttribute('role','status');h.append(node)}
- const kind=source.dataset.v3Kind||'';node.textContent=kind==='synced'?'متزامن سحابيًا':kind==='pending'?'جارٍ المزامنة':kind==='error'||kind==='conflict'?'تحتاج المزامنة متابعة':'';node.title=source.textContent;node.hidden=!node.textContent;
+ // Successful sync is not a header badge. The underlying cloud status
+ // still delivers pending saves, network errors and conflict recovery.
+ app.querySelectorAll('header .v3-status').forEach(node=>node.remove());
 }
 function tabs(m,r){
  if(m.querySelector('.v3-tabs'))return;
