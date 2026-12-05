@@ -192,8 +192,8 @@ with sync_playwright() as p:
      assert page.locator("#aq-type").input_value()==kind
     page.locator("#aq-type").select_option("")
     page.emulate_media(reduced_motion="reduce")
-    assert not page.evaluate("storePlaying")
-    assert page.locator(".store-slide-img.current").evaluate("(e)=>getComputedStyle(e).animationName==='none'")
+    page.wait_for_function("!storePlaying && storeTimer===0")
+    page.wait_for_function("getComputedStyle(document.querySelector('.store-slide-img.current')).animationName==='none'")
     page.emulate_media(reduced_motion="no-preference")
     page.evaluate("chooseSlide(0)")
     print(f"PASS six full-cover hero categories, filter action and reduced motion {width}",flush=True)
