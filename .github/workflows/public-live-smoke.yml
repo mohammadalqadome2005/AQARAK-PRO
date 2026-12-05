@@ -20,25 +20,36 @@ jobs:
       - name: Check deployed assets and actual public catalog
         run: |
           python - <<'PY'
-          import time, urllib.request, hashlib
+          import time, urllib.request, urllib.error, hashlib, json, subprocess
+          from concurrent.futures import ThreadPoolExecutor
           from pathlib import Path
           from playwright.sync_api import sync_playwright
           url="https://aqarak-pro.pages.dev/"
-          files=["index.html","aqarak-cloud.js","assets/premium-v3.css","assets/premium-v3.js","assets/v7-experience.css","assets/v7-experience.js","sw.js"]
-          for path in files:
-              expected=hashlib.sha256(Path(path).read_bytes()).digest()
-              for _ in range(40):
-                  try:
-                      req=urllib.request.Request(url+path+"?check="+str(time.time_ns()),headers={"Cache-Control":"no-cache"})
-                      with urllib.request.urlopen(req,timeout=10) as res:
-                          if hashlib.sha256(res.read()).digest()==expected:
-                              break
-                  except Exception:
-                      pass
-                  time.sleep(3)
-              else:
-                  raise AssertionError("Deployed asset differs: "+path)
-              print("PASS deployed "+path,flush=True)
+          files=["index.html","aqarak-cloud.js","assets/premium-v3.css","assets/premium-v3.js","assets/v7-experience.css","assets/v7-experience.js","sw.js","manifest.webmanifest","release.json"]
+          commit=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+          def check(path):
+              try:
+                  req=urllib.request.Request(url+path+"?check="+str(time.time_ns()),headers={"Cache-Control":"no-cache","User-Agent":"Mozilla/5.0 AQARAK-release-check"})
+                  with urllib.request.urlopen(req,timeout=10) as res:
+                      body=res.read()
+                      ok=(json.loads(body).get("commit")==commit) if path=="release.json" else hashlib.sha256(body).digest()==hashlib.sha256(Path(path).read_bytes()).digest()
+                      return path,ok,f"HTTP {res.status} bytes={len(body)}"
+              except urllib.error.HTTPError as e:
+                  return path,False,f"HTTP {e.code}"
+              except Exception as e:
+                  return path,False,type(e).__name__
+          pending=set(files)
+          with ThreadPoolExecutor(max_workers=5) as executor:
+              for attempt in range(24):
+                  for path,ok,detail in executor.map(check,sorted(pending)):
+                      if ok:
+                          pending.remove(path)
+                          print("PASS deployed "+path+" "+detail,flush=True)
+                      elif attempt in (0,5,11,23):
+                          print("DIAG "+path+" "+detail,flush=True)
+                  if not pending: break
+                  time.sleep(5)
+          assert not pending,"Deployed assets differ: "+", ".join(sorted(pending))
           with sync_playwright() as p:
               browser=p.chromium.launch()
               for width,height in [(1440,900),(390,844),(360,800)]:
@@ -59,6 +70,11 @@ jobs:
                   page.locator(".browse").click()
                   page.locator(".v3-store-filters").wait_for(timeout=30000)
                   assert page.locator("#publicgrid .property").count()>0
+                  header=page.locator(".store-header")
+                  assert header.locator(".v3-status").count()==0
+                  assert header.locator(".store-header-actions .store-access-button").is_visible()
+                  assert header.locator(".store-header-actions .v7-install").is_visible()
+                  assert header.evaluate("h=>{const b=h.getBoundingClientRect(),l=h.querySelector(\'.darna-lockup\').getBoundingClientRect();return Math.abs(b.left+b.width/2-l.left-l.width/2)<3}")
                   assert page.evaluate("db.accounts.length===0 && db.customers.length===0 && db.owners.length===0 && db.deals.length===0 && db.payments.length===0")
                   assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth+2")
                   assert not errors,errors
