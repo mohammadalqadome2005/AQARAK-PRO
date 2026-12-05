@@ -31,6 +31,15 @@ def assert_store_header(page):
  assert header.locator(".store-header-actions .v7-install").is_visible()
  assert header.evaluate("""h=>{const b=h.getBoundingClientRect(),l=h.querySelector('.darna-lockup').getBoundingClientRect(),i=h.querySelector('.darna-lockup img').getBoundingClientRect(),a=h.querySelector('.store-header-actions').getBoundingClientRect();return Math.abs((b.left+b.width/2)-(l.left+l.width/2))<3 && i.width>=60 && (innerWidth<=700 || a.right<=l.left) && h.scrollWidth<=h.clientWidth+2}""")
  
+def assert_office_header(page):
+ header=page.locator("#app > .aq-office-header")
+ assert header.locator(".v3-status").count()==0
+ assert header.locator(".profile .aq-office-logout").is_visible()
+ assert header.locator(".cw-top-tools .v7-install").is_visible()
+ assert header.locator(".v3-page-search input").is_visible()
+ assert header.evaluate("""h=>{const b=h.getBoundingClientRect(),l=h.querySelector('.darna-lockup').getBoundingClientRect(),i=h.querySelector('.darna-lockup img').getBoundingClientRect(),p=h.querySelector('.profile').getBoundingClientRect(),t=h.querySelector('.cw-top-tools').getBoundingClientRect();return Math.abs((b.left+b.width/2)-(l.left+l.width/2))<3 && i.width>=60 && (innerWidth<=900 || (p.right<=l.left && t.left>=l.right)) && h.scrollWidth<=h.clientWidth+2}""")
+ assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth+2")
+
 def assert_clean_branding(page):
  for label in ["Premium Workspace", "AQARAK PRO V7", "AQARAK PRO · V7", "GitHub Pages", "نسخة عرض · بيانات غير حقيقية", "بيانات النسخة التجريبية"]:
   assert page.get_by_text(label,exact=False).count()==0, label
@@ -116,6 +125,9 @@ with sync_playwright() as p:
    assert page.locator('script[src="./assets/premium-v3.js"]').count()==1
    if role!="customer":
     page.locator(f'.v3-dashboard[data-role="{role}"]').wait_for()
+    assert_office_header(page)
+    page.evaluate("aqCloudStatus('synced','تم الحفظ السحابي')")
+    assert_office_header(page)
     assert page.locator(".v3-metric").count()==4
     assert page.locator(".v7-role-banner").count()==1
     assert page.locator(".v7-notice-count").count()==1
