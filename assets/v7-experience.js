@@ -247,10 +247,8 @@ function enrich(){
  if(!root.querySelector(":scope>.aq-preferences")){
   const bar=document.createElement("div");bar.className="aq-preferences";
   const language=document.createElement("button");language.type="button";language.className="secondary aq-lang-control aq-no-translate";language.textContent=getLang()==="ar"?"English":"العربية";language.setAttribute("aria-label","Change interface language");language.onclick=()=>setLanguage(getLang()==="ar"?"en":"ar");
-  const theme=document.createElement("label");theme.className="aq-theme-label";theme.append(document.createTextNode("المظهر "));
-  const select=document.createElement("select");select.className="aq-theme-mode";select.setAttribute("aria-label","المظهر");for(const [value,label] of [["system","حسب الجهاز"],["light","الوضع النهاري"],["dark","الوضع الداكن"]]){const o=document.createElement("option");o.value=value;o.textContent=label;select.append(o)}select.value=aqThemeMode();select.onchange=()=>aqSetTheme(select.value);theme.append(select);
   const helper=document.createElement("button");helper.type="button";helper.className="aq-open-assistant";helper.textContent="اسأل عقارك";helper.onclick=openAssistant;
-  bar.append(language,theme,helper);root.prepend(bar);
+  bar.append(language,helper);root.prepend(bar);
  }
  for(const chip of app.querySelectorAll(".v3-store-filters button:not(:has(.aq-type-art))"))chip.prepend(categoryArt(chip.dataset.value||""));
  referenceLayout();

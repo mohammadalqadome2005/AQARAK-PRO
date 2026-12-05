@@ -263,7 +263,7 @@ const aqOriginalPublic=publicView;publicView=function(only=false){aqOriginalPubl
 const aqSystemTheme=matchMedia('(prefers-color-scheme: dark)');
 function aqThemeMode(){const saved=localStorage.getItem('aqarak-theme');return saved==='dark'||saved==='light'?saved:'system'}
 function aqApplyTheme(){const mode=aqThemeMode();document.documentElement.classList.toggle('aq-dark',mode==='dark'||(mode==='system'&&aqSystemTheme.matches));document.documentElement.dataset.themeMode=mode}
-function aqSetTheme(mode){if(!['system','light','dark'].includes(mode))return;localStorage.setItem('aqarak-theme',mode);aqApplyTheme();aqThemeButton();document.querySelectorAll('.aq-theme-mode').forEach(x=>x.value=mode)}
+function aqSetTheme(mode){if(!['system','light','dark'].includes(mode))return;localStorage.setItem('aqarak-theme',mode);aqApplyTheme();aqThemeButton()}
 function aqTheme(){aqSetTheme(document.documentElement.classList.contains('aq-dark')?'light':'dark')}
 function aqThemeButton(){let b=document.querySelector('#aq-theme');if(b)b.remove();let btn=document.createElement('button');btn.id='aq-theme';btn.className='aq-theme';btn.textContent=document.documentElement.classList.contains('aq-dark')?'الوضع النهاري':'الوضع الداكن';btn.onclick=aqTheme;app.append(btn)}
 aqApplyTheme();

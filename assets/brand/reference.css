@@ -1,7 +1,5 @@
-
-/* Original reference imagery: extracted from the approved designs, not listing photographs. */
 :root{--ref-edge:#aa8256;--ref-shadow:0 8px 24px #6f4e2620;--ref-panel:linear-gradient(145deg,#fffdf9,#f2e7d8);--ref-button:linear-gradient(180deg,#ffe0ad,#f3a342 55%,#bf640e)}
-:root.aq-dark{--ref-edge:#60564d;--ref-shadow:0 12px 28px #0008;--ref-panel:linear-gradient(150deg,#343b40 0%,#202529 34%,#151a1d 70%,#25221e);--ref-button:linear-gradient(180deg,#ffc16a 0%,#ff860c 34%,#b84c02 68%,#f28819)}
+:root.aq-dark{--ref-edge:#8a7770;--ref-shadow:0 12px 28px #101e2966;--ref-panel:linear-gradient(150deg,#4a606b 0%,#344854 38%,#2e414b 72%,#3d4c4c);--ref-button:linear-gradient(180deg,#ffc16a 0%,#ff860c 34%,#b84c02 68%,#f28819)}
 #app>.access,#app>.register-shell{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-areas:"visual form";direction:ltr;gap:clamp(12px,2vw,28px);padding:clamp(12px,2vw,28px);box-sizing:border-box;width:100%!important;max-width:none!important;margin:0!important}
 #app>.access>.access-brand,#app>.register-shell>.register-visual{grid-area:visual;direction:rtl;padding:clamp(12px,2vw,36px)!important;align-items:center;text-align:center}
 #app>.access>.access-panel,#app>.register-shell>.register-card{grid-area:form;direction:rtl;min-width:0;padding:0!important}
@@ -9,7 +7,7 @@
 #app>.access .access-brand>.brandmark,#app>.access .access-brand>.brandname,#app>.register-shell .register-visual>.brandmark,#app>.register-shell .register-visual>.brandname{display:none}
 #app>.access .access-brand>p,#app>.register-shell .register-visual>p{max-width:650px}
 #app>.access .access-brand h1,#app>.register-shell .register-visual h1{max-width:100%;font-size:clamp(26px,3.3vw,45px);margin:6px 0}
-#app>.access .access-brand .aq-architecture-model,#app>.register-shell .register-visual .aq-architecture-model{max-height:390px;width:100%;max-width:100%;border-radius:24px;object-fit:contain;filter:drop-shadow(0 14px 24px #0007);animation:none;mask-image:linear-gradient(to bottom,#000 90%,transparent)}
+#app .aq-architecture-model{display:none!important}
 #app>.access .access-form,#app>.register-shell .register-card .card.login{width:100%;max-width:540px;margin:0 auto;padding:clamp(16px,2vw,27px)!important;border-radius:30px!important;border:1px solid #d09a5e!important;box-shadow:0 20px 65px #0009,inset 0 1px 1px #fff6,0 0 22px #e9822529!important}
 :root.aq-dark #app>.access .access-form,:root.aq-dark #app>.register-shell .register-card .card.login{background:linear-gradient(142deg,#35404be8 0%,#171d23f5 26%,#101316fa 65%,#241a11f5)!important;border-color:#dc8b3d!important;box-shadow:0 20px 60px #0009,inset 0 1px 1px #fff6,0 0 20px #ff7e192b!important}
 #app>.access .aq-auth-brand,#app>.register-shell .aq-register-brand{position:relative;margin:0 auto 9px}
@@ -25,10 +23,10 @@
 #app .aq-preferences{padding:5px 0;gap:7px}
 #app .darna-lockup img{border-radius:12px;object-fit:contain}
 :root.aq-dark #app .darna-lockup img{mix-blend-mode:normal;filter:none}
-:root.aq-dark #app>.aq-office-header,:root.aq-dark #app .storefront .store-header{background:linear-gradient(115deg,#15191d,#263039 50%,#15191c)!important;border-bottom:1px solid #a77645!important;box-shadow:0 4px 20px #0006!important}
-:root.aq-dark #app>.aq-office-header{background-image:url("./skyline.webp"),linear-gradient(115deg,#15191d,#263039 50%,#15191c)!important;background-position:right top,center!important;background-size:auto 100%,cover!important;background-repeat:no-repeat!important}
+:root.aq-dark #app>.aq-office-header,:root.aq-dark #app .storefront .store-header{background:linear-gradient(115deg,#2c414d,#405661 50%,#2d4149)!important;border-bottom:1px solid #a77645!important;box-shadow:0 4px 20px #0006!important}
+:root.aq-dark #app>.aq-office-header{background-image:url("./skyline.webp"),linear-gradient(115deg,#2c414d,#405661 50%,#2d4149)!important;background-position:right top,center!important;background-size:auto 100%,cover!important;background-repeat:no-repeat!important}
 #app>.aq-office-header .darna-lockup{position:relative;z-index:1}
-:root.aq-dark #app>nav.cw-nav{background:linear-gradient(145deg,#232a2f,#101518 55%,#171a1d)!important;border-color:#554639!important}
+:root.aq-dark #app>nav.cw-nav{background:linear-gradient(145deg,#3a505b,#2b3e48 55%,#30474d)!important;border-color:#554639!important}
 #app>nav.cw-nav>.v3-brand{display:block;text-align:center;font-size:0;padding:0;min-height:100px;background:url("./logo-full.webp") center/contain no-repeat;border-radius:10px}
 #app .storefront main{max-width:1600px}
 .storefront .store-hero.hero{min-height:clamp(205px,19vw,285px);padding:clamp(14px,2vw,28px);border-radius:20px;isolation:isolate;border:1px solid #826345;background:linear-gradient(115deg,#1c242b,#111619)!important}
@@ -57,11 +55,11 @@
 .aq-region-panel .store-city small{font-size:10px}
 @media(min-width:1100px){.storefront #store-list{display:grid;grid-template-columns:minmax(0,1fr) minmax(235px,20%);grid-template-areas:"toolbar toolbar" "types types" "results rail" "sort rail" "cards rail" "compare compare";grid-template-rows:auto auto auto auto 1fr auto;gap:10px 15px;align-items:start;direction:ltr}.storefront #store-list>*{min-width:0;direction:rtl}:root[dir=ltr] .storefront #store-list>*{direction:ltr}.storefront #store-list>.toolbar{grid-area:toolbar}.storefront #store-list>.v3-store-filters{grid-area:types}.storefront #store-list>.store-results{grid-area:results}.storefront #store-list>.v7-sort{grid-area:sort}.storefront #store-list>#publicgrid{grid-area:cards;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.storefront #store-list>.aq-reference-rail{grid-area:rail}.storefront #store-list>.aq-compare{grid-area:compare;position:sticky;bottom:5px;top:auto}}
 @media(max-width:1099px){.aq-reference-rail{margin:10px 0}.aq-reference-rail .aq-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.aq-reference-rail .aq-filters h3{grid-column:1/-1}}
-:root.aq-dark #main .v3-metric,:root.aq-dark #main .v3-panel,:root.aq-dark #main .v7-panel,:root.aq-dark #main .card,:root.aq-dark .storefront .card,:root.aq-dark .v7-customer-overview{background-image:var(--ref-panel)!important;border-color:#655b50!important;border-radius:16px;box-shadow:0 10px 23px #0006,inset 0 1px 0 #fff2,0 2px 0 #cb79212b!important}
+:root.aq-dark #main .v3-metric,:root.aq-dark #main .v3-panel,:root.aq-dark #main .v7-panel,:root.aq-dark #main .card,:root.aq-dark .storefront .card,:root.aq-dark .v7-customer-overview{background-image:var(--ref-panel)!important;border-color:#8a7770!important;border-radius:16px;box-shadow:0 10px 23px #0006,inset 0 1px 0 #fff2,0 2px 0 #cb79212b!important}
 :root.aq-dark #main .v3-metric .v3-icon{background:linear-gradient(145deg,#ffca7b,#cb6709 66%,#68380b);color:#fff4de;border-color:#eca45b;box-shadow:0 4px 0 #6d431e,0 5px 12px #e98a3534}
 :root.aq-dark #main .v3-metric:nth-child(even) .v3-icon{background:linear-gradient(145deg,#82b4b5,#355c65 62%,#263940);border-color:#72969c;color:#e6f7f4}
 #main .v3-title{min-height:92px;align-items:center;padding-inline-end:clamp(20px,22%,250px)}
-:root.aq-dark #main .v3-title{background-image:url("./office-model.webp"),linear-gradient(145deg,#20272d,#14191d)!important;background-size:auto 100%,cover!important;background-position:left center,center!important;background-repeat:no-repeat!important}
+:root.aq-dark #main .v3-title{background-image:url("./office-model.webp"),linear-gradient(145deg,#435b66,#314650)!important;background-size:auto 100%,cover!important;background-position:left center,center!important;background-repeat:no-repeat!important}
 :root[dir=ltr].aq-dark #main .v3-title{background-position:right center,center!important}
 #main .aq-reference-quick{padding:10px!important}
 #main .aq-reference-quick .v3-quick{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
@@ -78,12 +76,8 @@
 .aq-ring-legend b{margin-inline-start:auto;font-variant-numeric:tabular-nums}
 @media(min-width:1250px){#main .v3-two:has(>.aq-role-ring){grid-template-columns:minmax(0,.9fr) minmax(0,1.5fr) minmax(0,1.05fr)}}
 @media(min-width:901px) and (max-width:1249px){#main .v3-two:has(>.aq-role-ring){grid-template-columns:repeat(2,minmax(0,1fr))}#main .v3-two:has(>.aq-role-ring)>:last-child{grid-column:1/-1}}
-@media(max-width:900px){#main .v3-two:has(>.aq-role-ring){grid-template-columns:1fr}#main .v3-title{padding-inline-end:18px;background-size:0!important;min-height:0}#app>.access,#app>.register-shell{grid-template-columns:minmax(0,1fr);grid-template-areas:"visual" "form";padding:12px;gap:10px}#app>.access .access-brand .aq-architecture-model,#app>.register-shell .register-visual .aq-architecture-model{max-height:200px}#app>.access .aq-auth-brand img,#app>.register-shell .aq-register-brand img{max-height:112px;width:auto}#app>.access .access-brand,#app>.register-shell .register-visual{padding:9px!important}}
-@media(max-width:700px){.storefront .store-hero .aq-store-model{width:100%;height:65%;inset:auto 0 0;opacity:.42;mask-image:linear-gradient(0deg,#000,transparent)}.storefront .store-hero-content{max-width:100%}.storefront .v3-store-filters button{min-width:106px}.storefront .aq-type-art{width:58px;height:38px}#app .aq-region-panel .store-cities{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(prefers-reduced-motion:reduce){#app .aq-architecture-model{animation:none!important}}
-
-/* Visual review: compact first viewport, original metallic wordmark and usable form. */
-:root.aq-dark #app .darna-lockup>div{background:url("./logo-wordmark.webp") center/contain no-repeat;width:clamp(135px,13vw,196px);height:54px}
+@media(max-width:900px){#main .v3-two:has(>.aq-role-ring){grid-template-columns:1fr}#main .v3-title{padding-inline-end:18px;background-size:0!important;min-height:0}#app>.access,#app>.register-shell{grid-template-columns:minmax(0,1fr);grid-template-areas:"visual" "form";padding:12px;gap:10px}#app>.access .aq-auth-brand img,#app>.register-shell .aq-register-brand img{max-height:112px;width:auto}#app>.access .access-brand,#app>.register-shell .register-visual{padding:9px!important}}
+@media(max-width:700px){.storefront .store-hero .aq-store-model{width:100%;height:65%;inset:auto 0 0;opacity:.42;mask-image:linear-gradient(0deg,#000,transparent)}.storefront .store-hero-content{max-width:100%}.storefront .v3-store-filters button{min-width:106px}.storefront .aq-type-art{width:58px;height:38px}#app .aq-region-panel .store-cities{grid-template-columns:repeat(3,minmax(0,1fr))}}:root.aq-dark #app .darna-lockup>div{background:url("./logo-wordmark.webp") center/contain no-repeat;width:clamp(135px,13vw,196px);height:54px}
 :root.aq-dark #app .darna-lockup>div strong,:root.aq-dark #app .darna-lockup>div small{color:transparent!important}
 :root:not(.aq-dark) #app .aq-auth-brand img,:root:not(.aq-dark) #app .aq-register-brand img{background:#20272d;padding:8px}
 #app .access-form .muted{margin-bottom:12px!important}
@@ -106,4 +100,20 @@
 .storefront .v7-customer-overview p{font-size:11px;margin:0}
 .storefront .v7-customer-card{padding:6px}
 .storefront .v7-customer-card strong{font-size:16px}
-@media(min-width:901px){#app:has(>nav.cw-nav)>main{padding:9px 22px 55px}#app:has(>nav.cw-nav)>.aq-office-header{padding:7px 30px;min-height:88px;gap:4px 12px}#app>.aq-office-header>.darna-lockup img,#app .storefront .store-header>.darna-lockup img{width:66px;height:66px}#app .storefront .store-header{min-height:82px;padding:6px 30px}#app .storefront main>.aq-preferences,#main>.aq-preferences{margin:0 0 6px;padding:2px 0}#app .storefront main{padding-top:8px}}
+@media(min-width:901px){#app:has(>nav.cw-nav)>main{padding:9px 22px 55px}#app:has(>nav.cw-nav)>.aq-office-header{padding:7px 30px;min-height:88px;gap:4px 12px}#app>.aq-office-header>.darna-lockup img,#app .storefront .store-header>.darna-lockup img{width:66px;height:66px}#app .storefront .store-header{min-height:82px;padding:6px 30px}#app .storefront main>.aq-preferences,#main>.aq-preferences{margin:0 0 6px;padding:2px 0}#app .storefront main{padding-top:8px}}#app>.access::before,#app>.register-shell::before{background:url("./login-scene.webp") left center/cover no-repeat!important;inset:0;animation:aq-cover-drift 19s ease-in-out infinite alternate!important;transform-origin:35% 55%}
+#app>.access::after,#app>.register-shell::after{inset:0;filter:none;animation:none;background:linear-gradient(90deg,#14232d30 0%,#15252d18 45%,#131d27a0 100%),linear-gradient(180deg,#14212a99,transparent 36%,transparent 70%,#13212a99)}
+#app>.access>.access-brand,#app>.register-shell>.register-visual{align-self:stretch;justify-content:flex-start;padding-top:clamp(20px,7vh,70px)!important;min-height:0}
+#app>.access .access-brand>p,#app>.register-shell .register-visual>p,#app>.access .access-brand h1,#app>.register-shell .register-visual h1{color:#fff!important;text-shadow:0 2px 12px #09151f,0 1px 4px #09151f}
+#app>.access .access-badges,#app>.register-shell .register-points{margin-top:auto}
+#app .access-form .aq-preferences,#app .register-card .aq-preferences{justify-content:space-between}
+@keyframes aq-cover-drift{from{transform:scale(1.015)}to{transform:scale(1.065) translate3d(-.7%,.4%,0)}}
+@media(max-width:900px){#app>.access::before,#app>.register-shell::before{background-position:36% center!important}#app>.access::after,#app>.register-shell::after{background:#13212b66}#app>.access>.access-brand,#app>.register-shell>.register-visual{padding-top:12px!important}}
+@media(prefers-reduced-motion:reduce){#app>.access::before,#app>.register-shell::before{animation:none!important;transform:none}}
+:root.aq-dark{--v3-bg:#263743;--v3-surface:#344854;--v3-border:#71838b;--v3-soft:#3c515b;--v3-muted:#d1dce1;--paper:#263743;--line:#71838b;--v7-bg:#2b404b;--v7-panel:#344854;--v7-border:#71838b;--v7-muted:#d1dce1}
+:root.aq-dark #app .mobilebar,:root.aq-dark #app .cw-customer-nav{background:#30454f!important}
+:root.aq-dark #main th,:root.aq-dark .storefront th,:root.aq-dark dialog th{background:#425d68!important}
+:root.aq-dark #main td,:root.aq-dark .storefront td,:root.aq-dark dialog td{background:#344854}
+:root.aq-dark #main .v41-control,:root.aq-dark .storefront .v7-customer-card{background:#405762;color:#eef5f7;border-color:#81969b}
+:root.aq-dark #main .v3-metric:nth-child(even){background-image:linear-gradient(145deg,#496b71,#324d59 65%,#38515a)!important}
+:root:not(.aq-dark){--v3-bg:#f1ebe2;--paper:#f1ebe2;--v7-bg:#f1ebe2;--v3-border:#cbbfb0;--v7-border:#cbbfb0}
+:root:not(.aq-dark) #main .v3-metric:nth-child(even){background-image:linear-gradient(145deg,#fff,#e0efec)!important}

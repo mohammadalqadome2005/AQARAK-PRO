@@ -82,6 +82,8 @@ with sync_playwright() as p:
    page.wait_for_function("""()=>{const e=document.querySelector('.v7-install');if(!e)return false;const s=getComputedStyle(e);return s.color==='rgb(255, 255, 255)' && s.backgroundColor==='rgb(169, 45, 19)' && e.getBoundingClientRect().height>=44}""",timeout=5000)
    assert page.locator(".v7-install").evaluate("(e)=>getComputedStyle(e).color===\'rgb(255, 255, 255)\' && getComputedStyle(e).backgroundColor===\'rgb(169, 45, 19)\' && e.getBoundingClientRect().height>=44")
    assert page.locator("#login-user").evaluate("(e)=>parseFloat(getComputedStyle(e).fontSize)>=16")
+   assert page.locator(".aq-theme-mode,.aq-theme-label").count()==0
+   assert page.locator("#aq-theme").count()==1
    assert page.evaluate("aqThemeMode()==='system'")
    page.emulate_media(color_scheme="light")
    expect(page.locator("html")).not_to_have_class(re.compile(r"\baq-dark\b"))
@@ -97,13 +99,17 @@ with sync_playwright() as p:
    assert page.locator(".aq-architecture-model").evaluate("(e)=>e.complete&&e.naturalWidth>0")
    assert page.locator(".aq-architecture-model").get_attribute("src")=="assets/brand/login-scene.webp"
    assert page.locator(".aq-auth-brand img").get_attribute("src")=="assets/brand/logo-full.webp"
+   assert page.locator(".access").evaluate("(e)=>getComputedStyle(e,'::before').animationName==='aq-cover-drift'&&getComputedStyle(e,'::before').backgroundSize==='cover'")
+   page.emulate_media(reduced_motion="reduce")
+   assert page.locator(".access").evaluate("(e)=>getComputedStyle(e,'::before').animationName==='none'")
+   page.emulate_media(reduced_motion="no-preference")
    if width==1440:
     assert page.locator(".access-panel").evaluate("(e)=>e.getBoundingClientRect().left>document.querySelector('.access-brand').getBoundingClientRect().left")
 
    if role=="manager": page.screenshot(path=str(screens/f"login-dark-{width}.png"),animations="disabled")
    assert page.locator(".sign-in").evaluate("(e)=>getComputedStyle(e).backgroundColor==='rgb(240, 75, 20)'")
    if role=="manager":
-    assert page.locator(".access").evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage.includes('premium-villa-1.svg')")
+    assert page.locator(".access").evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage.includes('login-scene.webp') && getComputedStyle(e,'::before').backgroundSize==='cover'")
     assert page.locator(".access-form").evaluate("(e)=>getComputedStyle(e).backdropFilter.includes('blur')")
     page.locator("#login-user").fill("invalid-user")
     page.locator("#login-pass").fill("invalid-password")
@@ -120,7 +126,7 @@ with sync_playwright() as p:
     page.locator(".v7-password-toggle").click()
     assert page.locator("#reg [name=password]").get_attribute("type")=="text"
     page.locator(".v7-password-toggle").click()
-    assert page.locator(".register-shell").evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage.includes('premium-villa-1.svg')")
+    assert page.locator(".register-shell").evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage.includes('login-scene.webp') && getComputedStyle(e,'::before').backgroundSize==='cover'")
     assert page.locator(".register-card .card.login").evaluate("(e)=>getComputedStyle(e).backdropFilter.includes('blur')")
     page.locator("#signup-email").fill("qa@example.net")
     page.locator("#reg [name=name]").fill("Synthetic QA")
@@ -159,7 +165,7 @@ with sync_playwright() as p:
     assert page.locator(".v7-notice-count").count()==1
     assert page.evaluate("db.accounts.every(a=>!(\"password\" in a))")
     assert page.locator(f'.v41-analytics-grid[data-role="{role}"]').count()==1
-    assert page.locator(".v3-metric").first.evaluate("(e)=>getComputedStyle(e).backgroundColor==='rgb(25, 28, 31)' || getComputedStyle(e).backgroundColor==='rgb(20, 25, 31)'")
+    assert page.locator(".v3-metric").first.evaluate("(e)=>getComputedStyle(e).backgroundColor==='rgb(52, 72, 84)'")
     if role in ["manager","accountant"]:
      page.locator(".v7-finance select").select_option("3")
      assert page.locator(".v7-finance svg circle").count()==6
@@ -266,6 +272,8 @@ with sync_playwright() as p:
      page.evaluate("go('home')")
    # Every role has the shared language/theme/assistant controls.
    assert page.locator(".aq-preferences").count()==1
+   assert page.locator(".aq-theme-mode,.aq-theme-label").count()==0
+   assert page.locator("#aq-theme").count()==1
    assert page.locator(".aq-open-assistant").is_visible()
    page.locator(".aq-open-assistant").click()
    expect(page.locator("#aq-assistant-dialog")).to_be_visible()
@@ -292,7 +300,7 @@ with sync_playwright() as p:
    snapshot = """sels=>sels.map(s=>{const e=document.querySelector(s);if(!e)return null;const c=getComputedStyle(e);return [c.fontFamily,c.fontSize,c.fontWeight,c.lineHeight,c.letterSpacing]})"""
    assert page.evaluate("document.documentElement.classList.contains('aq-dark')")
    before=page.evaluate(snapshot,selectors)
-   page.evaluate("aqTheme()")
+   page.locator("#aq-theme").click()
    assert not page.evaluate("document.documentElement.classList.contains('aq-dark')")
    assert page.evaluate(snapshot,selectors)==before,(role,width,"theme typography changed")
    assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--v3-text').trim()==='#20252b'")
@@ -304,7 +312,7 @@ with sync_playwright() as p:
    page.screenshot(path=str(screens/f"{role}-dark-{width}.png"),animations="disabled")
    print(f"PASS typography stable in light/dark {role} {width}",flush=True)
    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2"),f"Horizontal overflow {role} {width}"
-   assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--v3-forest').trim()==='#0d0f11'")
+   assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--v3-surface').trim()==='#344854'")
    assert not errors,(role,width,errors)
    print(f"PASS {role} {width}x{height}",flush=True)
    context.close()
