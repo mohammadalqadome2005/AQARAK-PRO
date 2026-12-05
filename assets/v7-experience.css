@@ -109,3 +109,32 @@ html,body,button,input,select,textarea,dialog{font-family:var(--v7-font)}
  #app .storefront .store-header:not(:has(>.cw-top-tools)){grid-template-areas:"brand brand" "actions actions"}
  #app .storefront .store-header:not(:has(>.cw-top-tools)) .store-header-actions{justify-self:center}
 }
+
+/* Shared Aq arak identity for manager, employee, accountant and admin. */
+#app:has(>nav.cw-nav)>.aq-office-header{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"profile brand tools" "search brand tools";direction:ltr;align-items:center;justify-items:center;gap:8px 16px;padding:14px clamp(16px,3vw,48px);min-height:116px}
+#app>.aq-office-header>.darna-lockup{grid-area:brand;direction:rtl;justify-content:center;gap:15px;text-align:center;min-width:0}
+#app>.aq-office-header>.darna-lockup img{width:82px;height:82px;object-fit:contain;flex:none}
+#app>.aq-office-header>.darna-lockup strong{font-size:clamp(30px,3vw,46px);line-height:1.12;font-weight:900;display:inline-block;color:#eef0f2}
+#app>.aq-office-header>.darna-lockup small{display:inline-block;font-size:12px;letter-spacing:2.2px;white-space:nowrap;color:#eef0f2}
+#app>.aq-office-header>.profile{grid-area:profile;justify-self:start;direction:rtl;display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;max-width:100%}
+#app>.aq-office-header .aq-profile-name{overflow-wrap:anywhere;min-width:0;font-size:13px}
+#app>.aq-office-header .aq-office-logout{min-height:44px;white-space:nowrap}
+#app>.aq-office-header>.v3-page-search{grid-area:search;direction:rtl;justify-self:start;width:100%;max-width:390px;min-width:0}
+#app>.aq-office-header>.cw-top-tools{grid-area:tools;justify-self:end;direction:rtl;justify-content:flex-start;min-width:0;max-width:100%}
+#app>.aq-office-header>.cw-top-tools button{min-height:44px}
+#app header .v3-status{display:none!important}
+@media(min-width:901px){
+ #app>nav.cw-nav{top:calc(var(--aq-office-header-height,116px) + 4px);max-height:calc(100dvh - var(--aq-office-header-height,116px) - 12px)}
+ body:has(#app>.aq-office-header) #aq-cloud-status[data-v3-kind=pending]{top:calc(var(--aq-office-header-height,116px) + 8px)!important}
+}
+@media(max-width:900px){
+ #app:has(>nav.cw-nav)>.aq-office-header{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"brand brand" "profile tools" "search search";gap:8px 10px;padding:10px 12px;min-height:0}
+ #app>.aq-office-header>.darna-lockup{gap:9px}
+ #app>.aq-office-header>.darna-lockup img{width:60px;height:60px}
+ #app>.aq-office-header>.darna-lockup strong{font-size:34px}
+ #app>.aq-office-header>.darna-lockup small{font-size:10px;letter-spacing:1.5px}
+ #app>.aq-office-header>.profile{gap:5px}
+ #app>.aq-office-header>.v3-page-search{max-width:none;justify-self:stretch}
+ #app>.aq-office-header>.cw-top-tools{gap:4px}
+ #app>.aq-office-header>.cw-top-tools button,#app>.aq-office-header .aq-office-logout{font-size:12px!important;padding:7px 9px}
+}

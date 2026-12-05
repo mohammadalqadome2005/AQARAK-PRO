@@ -63,7 +63,16 @@ function customerOverview(){
  const a=current(),panel=Elt("section","v7-customer-overview"),intro=Elt("div");intro.append(Elt("span","v7-eyebrow","عقارك"),Elt("h2","","مرحبًا، "+a.name),Elt("p","v7-subtle","عقاراتك المفضلة وطلباتك وعقودك في مكان واحد."));panel.append(intro);
  const links=Elt("div","v7-customer-links");const counts=[["المفضلة",rows("favorites").filter(x=>x.username===a.username).length,"favorites"],["الطلبات",rows("requests").filter(x=>x.username===a.username).length,"requests"],["العقود",rows("deals").length,"account"]];for(const [label,count,dest] of counts){const b=button("",()=>cwSelectCustomer(dest),"v7-customer-card");b.append(Elt("strong","",String(count)),Elt("span","",label));links.append(b)}panel.append(links);nav.after(panel)
 }
-function enhance(){notifications();roleBanner();customerOverview();const m=app.querySelector("#main");if(m){tableTools(m);if(page==="properties")sortControl("office")}if(app.querySelector("#publicgrid")){sortControl("public");markComparison()}auth();installControl()}
+let officeHeaderObserver=null;
+function officeHeaderSize(){
+ if(officeHeaderObserver){officeHeaderObserver.disconnect();officeHeaderObserver=null}
+ const h=app.querySelector(':scope>.aq-office-header');
+ if(!h){app.style.removeProperty('--aq-office-header-height');return}
+ const sync=()=>app.style.setProperty('--aq-office-header-height',Math.ceil(h.getBoundingClientRect().height)+'px');
+ sync();
+ if(typeof ResizeObserver!=='undefined'){officeHeaderObserver=new ResizeObserver(sync);officeHeaderObserver.observe(h)}
+}
+function enhance(){officeHeaderSize();notifications();roleBanner();customerOverview();const m=app.querySelector("#main");if(m){tableTools(m);if(page==="properties")sortControl("office")}if(app.querySelector("#publicgrid")){sortControl("public");markComparison()}auth();installControl()}
 const oldRender=render;render=function(...a){const result=oldRender(...a);enhance();return result};
 const oldPublic=publicView;publicView=function(...a){const result=oldPublic(...a);if(result&&typeof result.then==="function")return result.then(x=>{enhance();return x});enhance();return result};
 const oldCards=publicCards;publicCards=function(...a){const result=oldCards(...a);markComparison();return result};
