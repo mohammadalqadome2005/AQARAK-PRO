@@ -93,11 +93,14 @@ jobs:
                   page.emulate_media(color_scheme="light")
                   page.wait_for_function("!document.documentElement.classList.contains('aq-dark')")
                   assert page.locator(".store-slide-img").count()==6
+                  assert page.locator(".store-controls button").count()==0
+                  assert page.evaluate("storeSlides[0].image.includes('1600596542815-ffad4c1539a9')")
                   page.evaluate("chooseSlide(0)")
                   page.wait_for_function("""()=>{const h=document.querySelector('.store-hero'),i=h.querySelector('.current');return i.complete&&i.naturalWidth>0&&h.offsetHeight>=innerHeight-115&&i.offsetHeight>=h.clientHeight-2&&getComputedStyle(i).objectFit==='cover'}""")
                   for i,kind in enumerate(["فيلا","منزل","أرض","شقة","محل","مكتب"]):
                       page.evaluate("(i)=>chooseSlide(i)",i)
-                      assert page.locator(".store-hero h1").inner_text()==kind
+                      assert page.locator(".store-hero h1").inner_text()==["مساحتك القادمة تبدأ من هنا","مساحات تناسب حياتك","خيارات أكثر، بميزانية تناسبك"][i%3]
+                      assert page.locator(".store-description").inner_text()==page.evaluate("storeSlides[storeIndex].desc")
                       page.wait_for_function("document.querySelector('.store-slide-img.current').complete && document.querySelector('.store-slide-img.current').naturalWidth>0")
                   print(f"PASS full-screen rotating six-category hero {width}x{height}",flush=True)
                   print(f"PASS real catalog language, original filter values, system theme and 3D illustration {width}x{height}",flush=True)

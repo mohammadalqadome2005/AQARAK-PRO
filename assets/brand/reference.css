@@ -34,7 +34,7 @@
 .storefront .store-hero .store-slide-img{position:absolute!important;inset:0;width:100%;height:100%;object-fit:cover;opacity:0!important}
 .storefront .store-hero .store-slide-img.current{opacity:1!important}
 .storefront .store-hero .store-hero-content{max-width:100%;align-self:stretch}
-.storefront .store-hero-content h1{font-size:clamp(32px,5vw,65px);color:#fff}.storefront .store-controls{z-index:3;align-self:stretch;padding-bottom:20px}.storefront .store-controls .slide-dot{width:auto;min-height:44px;padding:6px 15px}
+.storefront .store-hero-content h1{font-size:clamp(32px,5vw,65px);color:#fff}.storefront .store-controls{z-index:3;align-self:stretch;padding-bottom:20px}.storefront .store-controls .slide-dot{padding:0;height:5px;border:0}
 .storefront .store-hero-content .store-eyebrow{background:transparent;color:#ffb45c;border-color:#e5933a77}
 .storefront .v3-store-filters{gap:10px;overflow-x:auto}
 .storefront .v3-store-filters button{display:flex;align-items:center;justify-content:space-between;gap:9px;min-width:116px;padding:5px 9px;border-radius:12px}
