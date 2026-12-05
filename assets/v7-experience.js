@@ -40,7 +40,7 @@ function roleBanner(){
  employee:["يوم العمل العقاري","تابع المعاينات والطلبات والصفقات المخصصة لك","الطلبات","requests"],
  accountant:["إدارة التحصيل والمصروفات","تابع المقبوضات والعمولات وحركات الصرف","الدفعات","payments"],
  admin:["إدارة النظام","الحسابات والصلاحيات وسلامة العلاقات","الحسابات","accounts"]}[role];if(!config)return;
- const bar=Elt("section","v7-role-banner");const left=Elt("div");left.append(Elt("span","v7-eyebrow","AQARAK PRO / V7"),Elt("h2","",config[0]),Elt("p","",config[1]));bar.append(left);if(allowed(config[3]))bar.append(button(config[2]+" ←",()=>go(config[3]),"v7-primary"));root.querySelector(".v3-title")?.after(bar);
+ const bar=Elt("section","v7-role-banner");const left=Elt("div");left.append(Elt("span","v7-eyebrow","عقارك"),Elt("h2","",config[0]),Elt("p","",config[1]));bar.append(left);if(allowed(config[3]))bar.append(button(config[2]+" ←",()=>go(config[3]),"v7-primary"));root.querySelector(".v3-title")?.after(bar);
  if(["manager","accountant"].includes(role))financePanel(root);
  if(role==="employee"){const panel=Elt("section","v7-panel");panel.append(Elt("h2","","قائمة العمل الحالية"));const req=rows("requests").filter(x=>x.status==="جديد"),ap=rows("appointments").filter(x=>x.status==="scheduled");for(const [name,items,dest] of [["طلبات جديدة",req,"requests"],["معاينات مجدولة",ap,"appointments"]]){const line=Elt("div","v7-task");line.append(Elt("span","",name),Elt("strong","",String(items.length)));if(allowed(dest))line.append(button("عرض",()=>go(dest)));panel.append(line)}root.append(panel)}
 }
@@ -60,7 +60,7 @@ let installPrompt=null;window.addEventListener("beforeinstallprompt",e=>{e.preve
 function installControl(){if(matchMedia("(display-mode: standalone)").matches||navigator.standalone)return;const h=app.querySelector(".access-foot,.store-header,.cw-top-tools");if(!h||h.querySelector(".v7-install"))return;h.append(button("تثبيت التطبيق",async()=>{if(installPrompt){const p=installPrompt;installPrompt=null;await p.prompt()}else notify("من قائمة المتصفح اختر تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية.")},"secondary v7-install"))}
 function customerOverview(){
  const store=app.querySelector(".storefront"),nav=store?.querySelector(".cw-customer-nav");if(roleOf()!=="customer"||!nav||store.querySelector(".v7-customer-overview"))return;
- const a=current(),panel=Elt("section","v7-customer-overview"),intro=Elt("div");intro.append(Elt("span","v7-eyebrow","AQARAK PRO / V7"),Elt("h2","","مرحبًا، "+a.name),Elt("p","v7-subtle","عقاراتك المفضلة وطلباتك وعقودك في مكان واحد."));panel.append(intro);
+ const a=current(),panel=Elt("section","v7-customer-overview"),intro=Elt("div");intro.append(Elt("span","v7-eyebrow","عقارك"),Elt("h2","","مرحبًا، "+a.name),Elt("p","v7-subtle","عقاراتك المفضلة وطلباتك وعقودك في مكان واحد."));panel.append(intro);
  const links=Elt("div","v7-customer-links");const counts=[["المفضلة",rows("favorites").filter(x=>x.username===a.username).length,"favorites"],["الطلبات",rows("requests").filter(x=>x.username===a.username).length,"requests"],["العقود",rows("deals").length,"account"]];for(const [label,count,dest] of counts){const b=button("",()=>cwSelectCustomer(dest),"v7-customer-card");b.append(Elt("strong","",String(count)),Elt("span","",label));links.append(b)}panel.append(links);nav.after(panel)
 }
 function enhance(){notifications();roleBanner();customerOverview();const m=app.querySelector("#main");if(m){tableTools(m);if(page==="properties")sortControl("office")}if(app.querySelector("#publicgrid")){sortControl("public");markComparison()}auth();installControl()}

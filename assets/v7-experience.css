@@ -77,3 +77,13 @@ html,body,button,input,select,textarea,dialog{font-family:var(--v7-font)}
 #main .v7-primary{background:linear-gradient(110deg,#971b23,#ae3320)!important}
 :where(button,input,select,textarea,a):focus-visible{outline-color:var(--v7-focus)!important}
 @media print{html,body,#app,#main,dialog{background:#fff!important;color:#111!important}.aq-print *{color:#111!important}}
+
+/* Consistent, high-contrast install control in both themes. */
+#app .aq-auth-brand{font-size:19px;font-weight:800;color:#ff946e;margin-bottom:12px;line-height:1.4}
+#app .v7-install,#app>.access .access-foot button.v7-install{background:#a92d13;color:#fff;border:1px solid #ff8253;border-radius:11px;min-height:44px;max-width:none;padding:10px 16px;font-weight:750;line-height:1.4;box-shadow:none;cursor:pointer}
+#app .v7-install:hover,#app>.access .access-foot button.v7-install:hover{background:#85220f;color:#fff;border-color:#ff946e}
+#app .v7-install:focus-visible{outline:3px solid #ff946e;outline-offset:3px}
+#app>.access .access-foot:has(.v7-install){justify-content:center}
+#app>.access .access-foot .v7-install{width:100%}
+@media(max-width:700px){#app .v7-install{min-height:44px;font-size:13px!important}}
+@media print{#app .v7-install{display:none!important}}
