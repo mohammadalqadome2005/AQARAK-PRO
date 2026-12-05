@@ -131,3 +131,12 @@
 
 /* Uniform orange database diagram labels, with high contrast dark text. */
 :root.aq-dark #main .diagram span,:root.aq-dark #main .diagram .center{background:#f04b14;border-color:#ff956f;color:#0d0f11;font-weight:600}
+
+/* Readable secondary information on existing dark surfaces, without recoloring controls. */
+:root.aq-dark{--v3-muted:#e5eef3;--v7-muted:#e5eef3;--muted:#e5eef3}
+:root.aq-dark :is(#main,.storefront,dialog) :is(.ai-row small,.aq-lead small,.aq-day small,.aq-stage-empty,.property-details,.unit-price,.store-count,.muted,.aq-sub,.v3-muted,.v7-muted,.v3-legend,.cw-crumb,.cw-page-tools):not(.aq-print *):not(button[aria-pressed=true] *):not(button[aria-current=page] *){color:#e5eef3;opacity:1}
+:root.aq-dark #main .ai-row small{font-size:13px;line-height:1.6;display:block}
+:root.aq-dark #main .score span{color:#e5eef3}
+:root.aq-dark #main :is(.score b,.v3-list b,.v3-stage b,.metric b,.v7-task strong){color:#ffe0ba}
+:root.aq-dark :is(#main,.storefront,dialog) .error:not(.aq-print *){color:#ffd4c2}
+:root.aq-dark :is(#main,.storefront,dialog) :is(input,textarea)::placeholder{color:#cbd9e2;opacity:1}
