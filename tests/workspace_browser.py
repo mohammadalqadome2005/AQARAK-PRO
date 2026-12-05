@@ -4,6 +4,22 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 import threading, json, re, time
 from playwright.sync_api import sync_playwright, expect
 ROOT=Path(__file__).resolve().parents[1]
+# Verify collected image assets without exposing private catalog data.
+import hashlib
+photo_index=json.loads((ROOT/"assets/property-photo-index.js").read_text().strip().removeprefix("window.aqPhotoIndex=").removesuffix(";"))
+assert photo_index, "Missing collected property images"
+photo_hashes=set()
+for pid, photo in photo_index.items():
+    assert pid.isdigit()
+    assert photo["file"]==f"assets/property-photos/{pid}.webp"
+    image=(ROOT/photo["file"]).read_bytes()
+    assert image[:4]==b"RIFF" and image[8:12]==b"WEBP"
+    digest=hashlib.sha256(image).hexdigest()
+    assert digest not in photo_hashes, "Duplicate property photo"
+    photo_hashes.add(digest)
+    assert photo["url"].startswith("https://commons.wikimedia.org/") and photo["credit"]
+print(f"PASS {len(photo_hashes)} unique local property photographs",flush=True)
+
 import os
 os.chdir(ROOT)
 server=ThreadingHTTPServer(("127.0.0.1",0),SimpleHTTPRequestHandler)
