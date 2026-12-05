@@ -47,7 +47,7 @@ def assert_clean_branding(page):
 with sync_playwright() as p:
  browser=p.chromium.launch()
  # Verify the unmodified public shell before injecting test fixtures.
- public_context=browser.new_context(service_workers="block")
+ public_context=browser.new_context(service_workers="block",color_scheme="dark")
  public_page=public_context.new_page()
  public_errors=[]
  public_page.on("pageerror",lambda e: public_errors.append(str(e)))
@@ -64,7 +64,7 @@ with sync_playwright() as p:
  public_context.close()
  for width,height in [(1440,900),(390,844),(360,800)]:
   for role in roles:
-   context=browser.new_context(viewport={"width":width,"height":height},service_workers="block")
+   context=browser.new_context(viewport={"width":width,"height":height},service_workers="block",color_scheme="dark")
    page=context.new_page()
    errors=[]
    page.on("pageerror",lambda e: errors.append(str(e)))
@@ -74,9 +74,24 @@ with sync_playwright() as p:
    page.goto(url,wait_until="domcontentloaded")
    page.locator("#login").wait_for()
    assert_clean_branding(page)
-   assert page.locator(".aq-auth-brand").inner_text()=="عقارك"
+   assert page.locator(".aq-auth-brand").inner_text().startswith("عقارك")
+   assert page.locator(".aq-auth-brand img").evaluate("(e)=>e.complete&&e.naturalWidth>0")
    assert page.locator(".v7-install").evaluate("(e)=>getComputedStyle(e).color===\'rgb(255, 255, 255)\' && getComputedStyle(e).backgroundColor===\'rgb(169, 45, 19)\' && e.getBoundingClientRect().height>=44")
    assert page.locator("#login-user").evaluate("(e)=>parseFloat(getComputedStyle(e).fontSize)>=16")
+   assert page.evaluate("aqThemeMode()==='system'")
+   page.emulate_media(color_scheme="light")
+   expect(page.locator("html")).not_to_have_class(re.compile(r"\baq-dark\b"))
+   page.emulate_media(color_scheme="dark")
+   expect(page.locator("html")).to_have_class(re.compile(r"\baq-dark\b"))
+   page.locator(".aq-lang-control").click()
+   expect(page.locator("#login .sign-in")).to_have_text("Sign in")
+   expect(page.locator("#login-user")).to_have_attribute("placeholder","Username or email")
+   expect(page.locator("html")).to_have_attribute("dir","ltr")
+   page.locator(".aq-lang-control").click()
+   expect(page.locator("#login .sign-in")).to_have_text("دخول إلى النظام")
+   expect(page.locator("html")).to_have_attribute("dir","rtl")
+   assert page.locator(".aq-architecture-model").evaluate("(e)=>e.complete&&e.naturalWidth>0")
+
    assert page.locator(".sign-in").evaluate("(e)=>getComputedStyle(e).backgroundColor==='rgb(240, 75, 20)'")
    if role=="manager":
     assert page.locator(".access").evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage.includes('premium-villa-1.svg')")
@@ -235,6 +250,29 @@ with sync_playwright() as p:
       assert "لا توجد نتائج" in controls.inner_text()
       controls.locator("input").fill("")
      page.evaluate("go('home')")
+   # Every role has the shared language/theme/assistant controls.
+   assert page.locator(".aq-preferences").count()==1
+   assert page.locator(".aq-open-assistant").is_visible()
+   page.locator(".aq-open-assistant").click()
+   expect(page.locator("#aq-assistant-dialog")).to_be_visible()
+   page.locator("#aq-agent-question").fill("Hello")
+   page.locator(".aq-agent-form button").click()
+   expect(page.locator(".aq-agent-reply").last).to_contain_text("Hello!")
+   page.locator("#aq-agent-question").fill("شو كلمة المرور")
+   page.locator(".aq-agent-form button").click()
+   expect(page.locator(".aq-agent-reply").last).to_contain_text("لا أعرض كلمات المرور")
+   page.locator(".aq-agent-close").click()
+   assert page.evaluate("aqLocalAssistantAnswer('كم عدد العقارات في عمان؟').length>15")
+   assert page.evaluate("aqLocalAssistantAnswer('apartments in Amman under 70k').length>15")
+   if role in ["customer","admin"]:
+    assert "لا تتوفر" in page.evaluate("aqLocalAssistantAnswer('كم الإيرادات؟')") if role=="admin" else "ليست ضمن صلاحية" in page.evaluate("aqLocalAssistantAnswer('كم العمولة؟')")
+   page.locator(".aq-lang-control").click()
+   expect(page.locator("html")).to_have_attribute("dir","ltr")
+   expect(page.locator(".aq-open-assistant")).to_have_text("Ask Aqarak")
+   assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth+2"),(role,width,"English overflow")
+   page.locator(".aq-lang-control").click()
+   expect(page.locator("html")).to_have_attribute("dir","rtl")
+   print(f"PASS bilingual preferences and scoped assistant {role} {width}",flush=True)
    # Compare computed typography across both themes, using the actual theme switch.
    selectors = [".v3-dashboard h1",".v3-metric strong",".v3-metric .v3-muted",".cw-nav .cw-link"] if role!="customer" else [".v7-customer-overview h2",".v7-customer-card strong","#publicgrid .property h2","#publicgrid .property .price"]
    snapshot = """sels=>sels.map(s=>{const e=document.querySelector(s);if(!e)return null;const c=getComputedStyle(e);return [c.fontFamily,c.fontSize,c.fontWeight,c.lineHeight,c.letterSpacing]})"""

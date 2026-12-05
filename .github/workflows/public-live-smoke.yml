@@ -25,7 +25,7 @@ jobs:
           from pathlib import Path
           from playwright.sync_api import sync_playwright
           url="https://aqarak-pro.pages.dev/"
-          files=["index.html","aqarak-cloud.js","assets/premium-v3.css","assets/premium-v3.js","assets/v7-experience.css","assets/v7-experience.js","sw.js","manifest.webmanifest","release.json"]
+          files=["index.html","aqarak-cloud.js","assets/premium-v3.css","assets/premium-v3.js","assets/v7-experience.css","assets/v7-experience.js","sw.js","manifest.webmanifest","assets/logo-mark.svg","assets/icon.svg","assets/icon-192.png","assets/icon-512.png","assets/aq-architecture.svg","release.json"]
           commit=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
           def check(path):
               try:
@@ -70,6 +70,21 @@ jobs:
                   page.locator(".browse").click()
                   page.locator(".v3-store-filters").wait_for(timeout=30000)
                   assert page.locator("#publicgrid .property").count()>0
+                  page.locator(".aq-lang-control").click()
+                  page.wait_for_function("document.documentElement.lang==='en' && document.querySelector('.aq-open-assistant').textContent==='Ask Aqarak'")
+                  assert page.locator("#publiccity option[value='عمان']").count()==1
+                  page.locator("#publiccity").select_option("عمان")
+                  assert page.locator("#publiccity").input_value()=="عمان"
+                  page.locator(".aq-lang-control").click()
+                  page.wait_for_function("document.documentElement.lang==='ar'")
+                  assert page.locator("#publiccity").input_value()=="عمان"
+                  page.locator("#publiccity").select_option("")
+                  page.emulate_media(color_scheme="dark")
+                  page.wait_for_function("document.documentElement.classList.contains('aq-dark')")
+                  page.emulate_media(color_scheme="light")
+                  page.wait_for_function("!document.documentElement.classList.contains('aq-dark')")
+                  assert page.locator(".aq-store-model").evaluate("(e)=>e.complete&&e.naturalWidth>0")
+                  print(f"PASS real catalog language, original filter values, system theme and 3D illustration {width}x{height}",flush=True)
                   header=page.locator(".store-header")
                   assert header.locator(".v3-status").count()==0
                   assert header.locator(".store-header-actions .store-access-button").is_visible()

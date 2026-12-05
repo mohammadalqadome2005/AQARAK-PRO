@@ -28,7 +28,7 @@ with sync_playwright() as p:
   assert ms<5000,("public shell budget",width,ms)
   print(f"PERF public shell {width}x{height}: {ms}ms",flush=True)
   page.wait_for_function("navigator.serviceWorker.controller!==null",timeout=30000)
-  cached=page.evaluate("""async()=>{const keys=await caches.keys();const k=keys.find(x=>x.startsWith('aqarak-pro-pages-v28:'));if(!k)return false;const c=await caches.open(k);return Boolean(await c.match('./assets/v7-experience.css')&&await c.match('./assets/v7-experience.js')&&await c.match('./index.html'))}""")
+  cached=page.evaluate("""async()=>{const keys=await caches.keys();const k=keys.find(x=>x.startsWith('aqarak-pro-pages-v29:'));if(!k)return false;const c=await caches.open(k);return Boolean(await c.match('./assets/v7-experience.css')&&await c.match('./assets/v7-experience.js')&&await c.match('./index.html')&&await c.match('./assets/aq-architecture.svg')&&await c.match('./assets/logo-mark.svg'))}""")
   assert cached,"V7 core assets not cached"
   assert page.evaluate("db.accounts.length===0 && db.customers.length===0 && db.deals.length===0 && db.payments.length===0")
   context.set_offline(True)
