@@ -65,7 +65,7 @@ function dashboard(r,m){
  if(m.querySelector('.v3-dashboard'))return;
  const root=el('section','v3-dashboard');root.dataset.role=r;
  const title=el('div','v3-title'),heading=el('div'),labels={manager:'مركز إدارة المكتب',employee:'مساحة العمل اليومية',accountant:'المركز المالي',admin:'مركز التحكم في النظام'};
- heading.append(el('span','v3-kicker','AQARAK PRO · V7'),el('h1','',labels[r]),el('p','v3-muted','مرحبًا، '+own().name+' · بيانات النسخة التجريبية'));title.append(heading,el('span','v3-muted',day()));root.append(title);
+ heading.append(el('h1','',labels[r]),el('p','v3-muted','مرحبًا، '+own().name));title.append(heading,el('span','v3-muted',day()));root.append(title);
  const metrics=el('div','v3-metrics'),two=el('div','v3-two'),month=day().slice(0,7);
  const pm=list('payments'),ex=list('expenses'),po=list('payouts');
  const received=total(pm,'amount'),expense=total(ex,'amount')+total(po,'amount'),newReq=list('requests').filter(x=>x.status==='جديد').length;
@@ -145,8 +145,8 @@ function customerEnhance(){
 const priorPublic=publicView;publicView=function(...args){const result=priorPublic(...args);if(result&&typeof result.then==='function')return result.then(value=>{customerEnhance();return value});customerEnhance();return result};
 const priorCards=publicCards;publicCards=function(...args){priorCards(...args);for(const card of document.querySelectorAll('#publicgrid .property')){const a=card.querySelector('.actions'),b=a?.querySelector('button[onclick^="aqDetails("]');if(a&&b){b.classList.add('v3-detail-button');b.textContent='عرض تفاصيل العقار';a.prepend(b)}}};
 const priorDetails=aqDetails;aqDetails=function(id){priorDetails(id);if(!modal.open||own()?.role!=='customer')return;const form=modal.querySelector('form');if(!form)return;const group=el('div','v3-quick');group.append(btn('طلب معاينة',()=>{modal.close();customerAction(id,'معاينة')}),btn('المفضلة',()=>{modal.close();customerAction(id,'مفضلة')}),btn('مقارنة',()=>aqCompare(id)));form.prepend(group)};
-const oldLogin=login;login=function(...args){filters.clear();owner='';const result=oldLogin(...args);const box=app.querySelector('.access-form');if(box&&!box.querySelector('.v3-auth-version'))box.prepend(el('p','v3-auth-version','AQARAK PRO V7 · Premium Workspace'));return result};
-const oldRegister=registerView;registerView=function(...args){const result=oldRegister(...args);app.querySelector('#reg')?.prepend(el('p','v3-auth-version','AQARAK PRO V7'));return result};
+const oldLogin=login;login=function(...args){filters.clear();owner='';return oldLogin(...args)};
+
 const sourceObserver=new MutationObserver(()=>status());sourceObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
 /* Avoid observer feedback: only update the header when the source changes. */
 sourceObserver.disconnect();
