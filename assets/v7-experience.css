@@ -149,7 +149,6 @@ html,body,button,input,select,textarea,dialog{font-family:var(--v7-font)}
 #app>.access .aq-auth-brand,#app>.register-shell .aq-register-brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;color:#f7e7d3;font-size:32px;font-weight:900;line-height:1.12;margin:0 0 18px}
 .aq-auth-brand img,.aq-register-brand img{width:94px;height:94px;object-fit:contain;filter:drop-shadow(0 7px 12px #d7772336)}
 .aq-auth-brand small,.aq-register-brand small{display:block;font-size:10px;letter-spacing:2px;direction:ltr;margin-top:7px;color:inherit}
-#app>.access .aq-auth-note{display:none}
 #app>.access .access-brand .aq-architecture-model,#app>.register-shell .register-visual .aq-architecture-model{display:block;width:min(100%,650px);max-height:clamp(160px,36vh,365px);object-fit:contain;align-self:center;filter:drop-shadow(0 17px 18px #0007);pointer-events:none}
 #app>.access .access-brand h1,#app>.register-shell .register-visual h1{font-size:clamp(25px,3.3vw,46px);margin:12px 0 7px}
 #app>.access .brandmark,#app>.register-shell .brandmark{border:0;background:transparent;box-shadow:none}
@@ -188,3 +187,26 @@ html,body,button,input,select,textarea,dialog{font-family:var(--v7-font)}
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){#main .v3-metric:hover,.storefront .property:hover{transform:perspective(950px) translateY(-5px) rotateX(1.5deg);box-shadow:0 15px 35px #0003,0 0 0 1px #c18a4b66!important}.aq-architecture-model{animation:aq-model-float 7s ease-in-out infinite}@keyframes aq-model-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}}
 @media(max-width:700px){#app>.access .access-brand .aq-architecture-model,#app>.register-shell .register-visual .aq-architecture-model{max-height:175px;width:100%}#app>.access .access-brand h1,#app>.register-shell .register-visual h1{font-size:24px!important}#app>.access .aq-auth-brand img,#app>.register-shell .aq-register-brand img{width:70px;height:70px}.storefront .store-hero .aq-store-model{opacity:.45;width:85%;height:62%;inset:auto auto 0 0}.storefront .store-hero .store-hero-content{max-width:100%;text-shadow:0 2px 9px #000}.v3-store-filters button{min-width:80px}}
 @media(prefers-reduced-motion:reduce){.aq-architecture-model,.aq-store-model{animation:none!important;transform:none!important}}
+
+/* Preferences and local assistant, shared by every role and authentication screen. */
+.aq-preferences{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:8px 0;margin-bottom:10px;min-width:0}
+.aq-preferences button,.aq-preferences select{min-height:40px;font-size:12px!important;padding:7px 10px!important;white-space:nowrap;border-radius:9px}
+.aq-theme-label{display:flex;align-items:center;gap:6px;color:inherit;font-size:12px!important;min-width:0;margin:0!important}
+.aq-theme-mode{width:auto!important;max-width:100%;margin:0!important}
+#app .aq-preferences .aq-open-assistant{background:#a64a08!important;color:#fff!important;border:1px solid #da9551!important;box-shadow:0 3px 0 #783b13}
+#app .aq-preferences .aq-lang-control{background:#263038!important;color:#f6f5f1!important;border:1px solid #70838a!important}
+:root:not(.aq-dark) #app .aq-preferences .aq-lang-control{background:#fff!important;color:#283038!important}
+:root:not(.aq-dark) #app .aq-theme-label{color:#344047}
+#app>.access .aq-theme-label select,#app>.register-shell .aq-theme-label select{font-size:14px!important;background:#252c32;color:#fff;border:1px solid #775f47}
+:root:not(.aq-dark) #app>.access .aq-theme-label select,:root:not(.aq-dark) #app>.register-shell .aq-theme-label select{background:#fff;color:#283038}
+#aq-assistant-dialog{width:min(600px,calc(100% - 24px));max-height:88dvh;padding:20px;border:1px solid var(--aq-rim);border-radius:20px;background:var(--v3-surface);color:var(--v3-text);box-shadow:0 24px 80px #0007}
+#aq-assistant-dialog::backdrop{background:#080b12aa;backdrop-filter:blur(5px)}
+.aq-assistant-head{display:flex;align-items:center;gap:10px}.aq-assistant-head img{width:48px;height:48px}.aq-assistant-head h2{flex:1;margin:0}
+.aq-agent-description{font-size:13px;color:var(--v3-muted)}
+.aq-agent-transcript{max-height:38dvh;min-height:100px;overflow:auto;padding:7px;background:var(--v3-bg);border-radius:12px;overscroll-behavior:contain}
+.aq-agent-transcript p{padding:10px 12px;border-radius:10px;margin:7px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.65}
+.aq-agent-question{background:#a64a08;color:#fff;margin-inline-start:22px!important}
+.aq-agent-reply{background:var(--v3-surface);color:var(--v3-text);border:1px solid var(--v3-border);margin-inline-end:22px!important}
+.aq-agent-form{display:grid;gap:7px;margin-top:12px}.aq-agent-form textarea{resize:vertical;width:100%;min-height:70px;font-size:16px}
+.aq-agent-form button{background:#a64a08!important;color:white!important;min-height:44px}
+@media(max-width:700px){.aq-preferences{justify-content:center;gap:6px}.aq-preferences button,.aq-preferences select{font-size:11px!important}.aq-theme-label{font-size:11px!important}.aq-agent-transcript{max-height:32dvh}}

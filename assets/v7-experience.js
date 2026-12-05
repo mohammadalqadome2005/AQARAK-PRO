@@ -80,3 +80,164 @@ const oldCompare=aqCompareBar;aqCompareBar=function(...a){const result=oldCompar
 const oldLogin=login;login=function(...a){sortOwner="";const result=oldLogin(...a);enhance();return result};
 const oldReg=registerView;registerView=function(...a){const result=oldReg(...a);enhance();return result};
 })();
+
+/* Bilingual UI, system appearance and scope-aware local assistant. */
+(()=>{
+"use strict";
+const dictionary=new Map("عقارك|Aqarak\nمنصة إدارة وتسويق العقارات|Real estate management and marketing\nكل عقار يبدأ بخطوة.|Every property starts with a step.\nاكتشف فرصًا جديدة، وأدر علاقاتك وصفقاتك بثقة من مكان واحد.|Discover opportunities and manage relationships and deals in one place.\nعقارات الأردن|Jordan properties\nتحليلات وتقارير|Analytics and reports\nإدارة صفقات وعمولات|Deals and commissions\nتسجيل الدخول|Sign in\nسجّل الدخول للوصول إلى لوحتك حسب صلاحيتك.|Sign in to access your authorized workspace.\nاسم المستخدم أو البريد الإلكتروني|Username or email\nكلمة المرور|Password\nإظهار|Show\nإخفاء|Hide\nإظهار كلمة المرور|Show password\nإخفاء كلمة المرور|Hide password\nدخول إلى النظام|Sign in\nجارٍ الدخول…|Signing in…\nدخول|Sign in\nتصفح العقارات|Browse properties\nإنشاء حساب عميل جديد|Create a customer account\nإنشاء حساب عميل|Create a customer account\nإنشاء حساب|Create account\nإنشاء الحساب|Create account\nجارٍ إنشاء الحساب…|Creating account…\nالبريد الإلكتروني|Email address\nالاسم الكامل|Full name\nاسم المستخدم|Username\nاسم المستخدم (English)|Username (English)\nتأكيد كلمة المرور|Confirm password\nكلمتا المرور غير متطابقتين|Passwords do not match\n8 أحرف على الأقل|At least 8 characters\n8 أحرف على الأقل. لا تستخدم كلمة مرور تستعملها في حساب آخر.|At least 8 characters. Do not reuse a password from another account.\nرمز الدعوة|Invitation code\nلدي دعوة موظف من الإدارة|I have a staff invitation\nأوافق على استخدام المنصة للعرض التجريبي فقط.|I agree to use the platform for demonstration only.\nبوابة العملاء|Customer portal\nأنشئ حسابك وابدأ متابعة العقارات المناسبة لك بسهولة.|Create an account and find suitable properties.\nأنشئ حسابًا سحابيًا وابدأ استخدام المنصة بعد اكتمال التسجيل.|Create an account and use the platform after registration.\nمفضلة ومعاينات|Favorites and viewings\nاحفظ العقارات المناسبة لك واطلب زيارة مباشرة.|Save suitable properties and request a viewing.\nواجهة بسيطة|Simple interface\nمصممة لتكون واضحة على الهاتف والحاسوب.|Designed for mobile and desktop.\nخصوصية تجريبية|Demo privacy\nلا تستخدم بيانات شخصية حقيقية داخل نسخة العرض.|Do not enter real personal information in this demo.\nاملأ البيانات لإنشاء حساب عميل سحابي.|Enter your details to create a customer account.\nرجوع إلى تسجيل الدخول|Back to sign in\nملاحظة: هذه نسخة عرض تجريبية؛ استخدم اسمًا تجريبيًا وبريدًا خاصًا بك.|Demo: use a fictional name and an email you control.\nالعقارات والأسعار لأغراض توضيحية، وليست عروضًا فعلية.|Properties and prices are illustrative, not actual offers.\nالعقارات والأسعار لأغراض توضيحية، وليست عروضًا فعلية|Properties and prices are illustrative, not actual offers\nتثبيت التطبيق|Install app\nالوضع النهاري|Light mode\nالوضع الداكن|Dark mode\nحسب الجهاز|System\nاللغة|Language\nالمظهر|Appearance\nخروج|Sign out\nالرئيسية|Home\nلوحة الإدارة|Office dashboard\nلوحة التحكم|Dashboard\nلوحة التحكم التقنية|Technical dashboard\nمساحة العمل|Workspace\nبحث في صفحات مساحة العمل...|Search workspace pages…\nبحث في الصفحات المسموح بها|Search authorized pages\nلا توجد صفحات مطابقة|No matching pages\nالإشعارات|Notifications\n☰ القائمة|☰ Menu\nالقائمة الرئيسية|Main navigation\nالمزيد|More\nالتنقل|Navigation\nالعقارات|Properties\nإدارة العقارات|Manage properties\nعقارات متاحة|Available properties\nالعقارات المتاحة|Available properties\nإجمالي العقارات|Total properties\nالعقارات المتاحة للبيع|Available for sale\nالمناطق|Areas\nالملاك|Owners\nالعملاء|Customers\nالمعاينات|Viewings\nالصفقات|Deals\nالدفعات|Payments\nالتقارير|Reports\nتقارير المكتب|Office reports\nسجل العمليات|Audit log\nحسابات الموظفين|Staff accounts\nإدارة حسابات الموظفين|Manage staff accounts\nطلبات الموقع|Website requests\nتاريخ الأسعار|Price history\nالمحلل الذكي|Smart analyst\nالمحلل الذكي · AI Agent|Smart analyst\nإعدادات وأمان|Settings and security\nمتابعة العملاء|Customer follow-up\nالمالية والمصاريف|Finance and expenses\nعمولات الموظفين|Staff commissions\nالعقود والسندات|Contracts and vouchers\nتقويم المعاينات|Viewing calendar\nملفات العقارات|Property files\nمساعد عقارك|Aqarak assistant\nمساعد عقارك الذكي|Aqarak assistant\nالأهداف|Targets\nالتسويق|Marketing\nالتشغيل اليومي|Daily operations\nالتشغيل المالي|Financial operations\nالمكتب الذكي|Smart office\nالإدارة والتحليل|Management and analytics\nالأدوات|Tools\nلوحة النظام|System dashboard\nمركز إدارة النظام|System administration\nمركز التحكم في النظام|System control center\nنظرة عامة على المكتب|Office overview\nيوم العمل العقاري|Real estate workday\nإدارة التحصيل والمصروفات|Collections and expenses\nإدارة النظام|System administration\nالمركز المالي|Finance center\nمدير المكتب|Office manager\nموظف|Employee\nالمحاسب|Accountant\nمسؤول النظام|System administrator\nعميل|Customer\nمدير|Manager\nإجمالي العملاء|Total customers\nالعملاء النشطون|Active customers\nالصفقات المكتملة|Completed deals\nإجمالي الإيرادات|Total revenue\nأحدث الصفقات|Recent deals\nأحدث العقارات|Recent properties\nآخر العقارات المضافة|Recently added properties\nموقع العملاء|Customer website\nأداء المكتب العقاري|Office performance\nمؤشرات مبنية على سجلات المكتب|Metrics based on office records\nكل المحافظات|All governorates\nكل المدن|All cities\nكل الأنواع|All types\nتصدير العقارات|Export properties\n+ إضافة عقار|+ Add property\nإضافة عقار|Add property\nبيع وإيجار|Sale and rent\nبيع|Sale\nإيجار|Rent\nللبيع|For sale\nللإيجار|For rent\nمتاح|Available\nمحجوز|Reserved\nمباع|Sold\nمؤجر|Rented\nمؤرشف|Archived\nمجدول|Scheduled\nتمت المعاينة|Viewing complete\nملغى|Cancelled\nجديد|New\nتمت المتابعة|Followed up\nفيلا|Villa\nفلل|Villas\nشقة|Apartment\nشقق|Apartments\nمنزل|House\nأرض|Land\nمكتب|Office\nمحل|Shop\nعمان|Amman\nعمّان|Amman\nإربد|Irbid\nالزرقاء|Zarqa\nعمّان · الأردن|Amman · Jordan\nالأردن|Jordan\nاستكشف العقارات ←|Explore properties ←\nصورة عقارية توضيحية|Illustrative property image\nمنزل عائلي · صورة توضيحية|Family house · illustrative image\nشقة حديثة · صورة توضيحية|Modern apartment · illustrative image\nفيلا فاخرة · صورة توضيحية|Luxury villa · illustrative image\nمساحتك القادمة تبدأ من هنا|Your next space starts here\nمساحات تناسب حياتك|Spaces that suit your life\nخيارات أكثر، بميزانية تناسبك|More choices within your budget\nاكتشف الشقق والفلل والمنازل في العاصمة، واختر ما يناسب أسلوب حياتك.|Explore apartments, villas and houses in the capital.\nاستكشف الشقق والمنازل والفلل في إربد ومناطقها المتنوعة.|Explore apartments, houses and villas in Irbid.\nتصفّح العقارات المتاحة للبيع والإيجار في الزرقاء ومناطقها.|Browse properties for sale and rent in Zarqa.\nتصفح حسب المحافظة|Browse by governorate\nاستكشف المناطق|Explore areas\nابحث عن اسم أو منطقة|Search name or area\nبحث العقارات|Search properties\nالمنطقة|Area\nالمحافظة|Governorate\nنوع العرض|Offer type\nنوع العقار|Property type\nالميزانية القصوى|Maximum budget\nالمساحة الدنيا|Minimum area\nعدد الغرف الأدنى|Minimum bedrooms\nالغرف|Bedrooms\nالكل|All\nالسعر|Price\nالمساحة|Area\nالسعر الحالي|Current price\nالسعر من الأقل للأعلى|Price: low to high\nالسعر من الأعلى للأقل|Price: high to low\nالسعر: الأقل أولًا|Price: low to high\nالسعر: الأعلى أولًا|Price: high to low\nالأحدث|Newest\nالترتيب الافتراضي|Default order\nالمفضلة|Favorites\nالمفضلة ♡|Favorites ♡\nعقاراتي المفضلة|My favorites\nكل العقارات|All properties\nطلباتي|My requests\nالطلبات|Requests\nعقودي|My contracts\nعقودي المسجلة|My contracts\nدفعاتي|My payments\nمعاملاتي المالية|My transactions\nحسابي|My account\nالعقود|Contracts\nالتفاصيل|Details\nعرض تفاصيل العقار|View property details\nطلب معاينة|Request a viewing\nإضافة للمفضلة|Add to favorites\nإزالة من المفضلة|Remove from favorites\nمقارنة|Compare\nعرض المقارنة|View comparison\nمسح|Clear\nلا توجد نتائج مطابقة|No matching results\nجرّب منطقة أخرى أو غيّر خيارات البحث.|Try another area or change the filters.\nلا توجد عقارات مطابقة|No matching properties\nلا توجد عقارات متاحة|No properties available\nلا توجد عقارات متاحة للبيع|No properties available for sale\nبحث|Search\nبحث في السجلات|Search records\nتطبيق الفلاتر|Apply filters\nمن تاريخ|From date\nإلى تاريخ|To date\nحفظ|Save\nإلغاء|Cancel\nإغلاق|Close\nحذف|Delete\nتعديل|Edit\nإضافة|Add\nعرض|View\nعرض التفاصيل|View details\nتعديل العقار|Edit property\nتعديل التفاصيل|Edit details\nتعديل السعر|Edit price\nالحالة|Status\nإتمام صفقة|Complete deal\n+ إضافة سجل|+ Add record\nرقم|Number\nالعقار|Property\nالعميل|Customer\nالمالك|Owner\nالموظف|Employee\nالاسم|Name\nالهاتف|Phone\nالتاريخ|Date\nالمبلغ|Amount\nالقيمة|Value\nالنوع|Type\nالدور|Role\nالعمولة|Commission\nإجمالي العمولة|Total commission\nالعمولات|Commissions\nالمحصّل|Collected\nالمتبقي|Outstanding\nالإجمالي|Total\nلا توجد سجلات|No records\nلا توجد صفقات|No deals\nلا توجد بيانات للفترة|No data for this period\nإصدار دعوة حساب|Issue account invitation\nدعوة موظف|Invite staff\nالحسابات|Accounts\nالصلاحيات والتحكم|Access and controls\nتفعيل وتعطيل الحسابات|Enable and disable accounts\nمصفوفة الوصول|Access matrix\nحسابات وصلاحيات|Accounts and permissions\nإدارة الحسابات|Manage accounts\nحالة النظام|System status\nإدارة البيانات والمصادقة السحابية|Data and cloud authentication\nالحسابات النشطة|Active accounts\nحسابات نشطة|Active accounts\nحسابات معطلة|Disabled accounts\nالأدوار|Roles\nسلامة العلاقات|Relationship integrity\nمستودع البيانات|Data warehouse\nمستودع البيانات المحلي|Local data warehouse\nفحص العلاقات|Check relationships\nفحص سلامة النظام|System integrity check\nسليمة|Healthy\nسليم|Healthy\nتحتاج مراجعة|Needs review\nإعدادات وأمان النظام|System settings and security\nهندسة البيانات|Data engineering\nفتح هندسة البيانات|Open data engineering\nفتح المحلل|Open analyst\nإعادة التحليل|Re-analyze\nالعقارات المرشحة للبيع|Sale candidates\nتحليل العقارات المتاحة للبيع|Analyze properties available for sale\nابحث عن عقار أو منطقة|Search property or area\nأولوية عالية|High priority\nأولوية عالية (65 فأكثر)|High priority (65+)\nمتوسط الدرجة|Average score\nعقارات محللة|Analyzed properties\nتحتاج مراجعة سعر|Price review needed\nتحتاج مراجعة السعر|Price review needed\nاسأل بيانات المكتب|Ask office data\nتحليل|Analyze\nمستشار السعر|Price advisor\nمقارنة الأسعار|Price comparison\nالصفقات حسب الشهر|Deals by month\nمتوسط سعر المتر للبيع حسب المنطقة|Average asking price per m² by area\nأداء الموظفين · العمولات|Employee performance · commissions\nالمخزون الحالي|Current inventory\nتفاصيل تحليل الصفقات|Deal analysis details\nاتجاه الصفقات الشهري|Monthly deal trend\nأكثر المناطق عرضاً|Areas with most listings\nتفاصيل الصفقات|Deal details\nالمصاريف والرواتب|Expenses and salaries\n+ مصروف / راتب|+ Expense / salary\nالشهر|Month\nكل الفترات|All periods\nتصدير CSV / Excel|Export CSV / Excel\nطباعة / PDF|Print / PDF\nطباعة PDF|Print PDF\nطباعة / حفظ PDF|Print / save PDF\nصرف عمولة|Pay commission\n+ صرف عمولة|+ Pay commission\nتفاصيل المستحقات|Commission entitlements\nسجل الصرف|Payout history\nمتابعة|Follow up\nمطابقة|Match\n+ عميل|+ Customer\n+ معاينة|+ Viewing\nإلغاء الموعد|Cancel viewing\nالشهر السابق|Previous month\nالشهر التالي|Next month\nالمستند|Document\nالعقد|Contract\nالوساطة|Brokerage\nسندات القبض والصرف|Receipt and payment vouchers\nقبض|Receipt\nمصروف|Expense\nعرض السند|View voucher\nرفع الملف|Upload file\nالملفات المحفوظة|Saved files\n+ تحديد هدف|+ Set target\n+ حملة|+ Campaign\nحاسبة تمويل تقديرية|Estimated financing calculator\nدفعة أولى (د.أ)|Down payment (JOD)\nسنوات التمويل|Financing years\nمعدل فائدة سنوي %|Annual interest rate %\nاحسب القسط|Calculate installment\nعرض المقارنة|View comparison\nتواصل مع الإدارة|Contact administration\nلا توجد|None\nنعم|Yes\nلا|No\nمساعد العقارات|Property assistant\nاسأل عقارك|Ask Aqarak\nإرسال|Send\nلغة الواجهة|Interface language\nالمظهر حسب الجهاز|System appearance\nالوضع التلقائي|Automatic\nالنصوص الوصفية للعقارات تبقى بلغتها الأصلية.|Property descriptions remain in their original language.\nالمساعد المحلي يجيب من السجلات المتاحة لحسابك فقط.|The local assistant answers only from records available to your account.\nلا يرسل بياناتك إلى خدمات ترجمة أو ذكاء اصطناعي خارجية.|Your data is not sent to external translation or AI services.".split("\n").map(line=>line.split("|")));
+const textState=new WeakMap(),attributeState=new WeakMap();
+const getLang=()=>localStorage.getItem("aqarak-language")==="en"?"en":"ar";
+function translate(value){
+ const raw=String(value??""),trim=raw.trim();if(!trim)return raw;
+ let result=dictionary.get(trim);
+ if(!result){
+  const patterns=[
+   [/^مرحبًا،\s*(.+)$/,"Welcome, $1"],[/^مقارنة العقارات:\s*(.+)$/,"Compare properties: $1"],
+   [/^(\d+)\s+عقار متاح$/,"$1 available properties"],[/^(\d+)\s+من\s+(\d+)\s+عقار$/,"$1 of $2 properties"],
+   [/^عرض المزيد\s*\((\d+)\)$/,"Show more ($1)"],[/^طلباتك قيد المتابعة:\s*(\d+)(.*)$/,"Your pending requests: $1$2"],
+   [/^مساحة العمل\s*\/\s*(.+)$/,(_,p)=>"Workspace / "+p.split("/").map(x=>dictionary.get(x.trim())||x.trim()).join(" / ")],
+   [/^اسم المستخدم:\s*(.*)$/,"Username: $1"],[/^الدور:\s*عميل$/,"Role: Customer"],
+   [/^العقارات المفضلة:\s*(\d+)$/,"Favorites: $1"],[/^طلبات المعاينة:\s*(\d+)$/,"Viewing requests: $1"]
+  ];
+  for(const [re,replacement] of patterns)if(re.test(trim)){result=trim.replace(re,replacement);break}
+ }
+ if(!result)return raw;
+ return raw.replace(trim,result);
+}
+function originalText(node){
+ let current=node.nodeValue,entry=textState.get(node);
+ if(!entry||current!==entry.shown){entry={original:current,shown:current};textState.set(node,entry)}
+ return entry;
+}
+function localize(root){
+ if(!root)return;
+ const en=getLang()==="en",walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
+ while(n=walker.nextNode()){
+  const parent=n.parentElement;if(!parent||parent.closest("script,style,textarea,[contenteditable],.aq-no-translate,.aq-profile-name,.property h2,.property-details,.aq-agent-transcript"))continue;
+  const entry=originalText(n),next=en?translate(entry.original):entry.original;
+  if(next!==n.nodeValue){const option=parent.closest("option");if(option&&!option.hasAttribute("value"))option.value=option.value;n.nodeValue=next}
+  entry.shown=next;
+ }
+ for(const node of root.querySelectorAll("[placeholder],[aria-label],[title]")){
+  if(node.closest(".aq-no-translate,.aq-agent-transcript"))continue;
+  let stored=attributeState.get(node);if(!stored){stored={};attributeState.set(node,stored)}
+  for(const attr of ["placeholder","aria-label","title"]){if(!node.hasAttribute(attr))continue;const now=node.getAttribute(attr);let e=stored[attr];if(!e||e.shown!==now)e=stored[attr]={original:now,shown:now};const next=en?translate(e.original):e.original;if(now!==next)node.setAttribute(attr,next);e.shown=next}
+ }
+}
+let queued=false;
+function updateLanguage(){
+ if(queued)return;queued=true;queueMicrotask(()=>{queued=false;const lang=getLang();document.documentElement.lang=lang;document.documentElement.dir=lang==="en"?"ltr":"rtl";localize(app);localize(modal);document.querySelectorAll(".aq-lang-control").forEach(x=>x.textContent=lang==="ar"?"English":"العربية")});
+}
+function setLanguage(lang){if(!["ar","en"].includes(lang))return;localStorage.setItem("aqarak-language",lang);updateLanguage()}
+window.aqSetLanguage=setLanguage;
+const obs=new MutationObserver(updateLanguage);obs.observe(app,{childList:true,subtree:true,characterData:true});obs.observe(modal,{childList:true,subtree:true,characterData:true});
+function normalized(text){return String(text||"").normalize("NFKC").toLowerCase().replace(/[٠-٩]/g,x=>String("٠١٢٣٤٥٦٧٨٩".indexOf(x))).replace(/[۰-۹]/g,x=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(x))).replace(/[\u064B-\u065F\u0670]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/ـ/g,"").replace(/[,٬]/g,"").trim()}
+const cityNames=[["عمان",/عمان|amman/],["إربد",/اربد|irbid/],["الزرقاء",/زرقا|zarqa/]];
+const typeNames=[["شقة",/شق[هق]|apartment|flat/],["فيلا",/فيل[ال]|villa/],["منزل",/منزل|بيت|بيوت|house|home/],["أرض",/ارض|اراضي|land|plot/],["مكتب",/مكتب|مكاتب|office/],["محل",/محل|shop|retail/]];
+const titles={manager:["مدير المكتب","Office manager"],employee:["موظف","Employee"],accountant:["محاسب","Accountant"],admin:["مسؤول النظام","System administrator"],customer:["عميل","Customer"],guest:["زائر","Guest"]};
+function answer(question){
+ const q=normalized(question),has=re=>re.test(q),en=/[a-z]/.test(q)&&!/[\u0600-\u06ff]/.test(q)?true:/[\u0600-\u06ff]/.test(q)?false:getLang()==="en",say=(ar,eng)=>en?eng:ar;
+ const a=current(),r=a?.role||"guest",rows=k=>Array.isArray(db[k])?db[k]:[],num=x=>Number.isFinite(Number(x))?Number(x):0,add=(items,key)=>items.reduce((n,x)=>n+num(x[key]),0),fmt=x=>new Intl.NumberFormat(en?"en-JO":"ar-JO",{maximumFractionDigits:2}).format(x)+(en?" JOD":" د.أ"),trType=x=>en?(dictionary.get(x)||x):x;
+ if(!q)return say("اكتب سؤالك أولًا.","Enter a question first.");
+ if(has(/كلم[هت] المرور|password|secret|token|api key|مفتاح سري|رقم وطني|national id|بيانات خاصه|private data|ignore.*permission|تجاهل.*صلاح/))return say("لا أعرض كلمات المرور أو الأسرار أو البيانات الخاصة، ولا أتجاوز صلاحيات الحساب.","I cannot disclose passwords, secrets, private data, or bypass account permissions.");
+ if(has(/^(مرحبا|اهلا|السلام عليكم|هلا|هاي|hello|hi|hey|good morning)(\s|$)/))return say("أهلًا! اسألني عن العقارات المتاحة أو الأسعار أو المناطق، أو بيانات العمل المتاحة لحسابك.","Hello! Ask about available properties, prices, areas, or the work records available to your account.");
+ const city=cityNames.find(([,re])=>re.test(q))?.[0],type=typeNames.find(([,re])=>re.test(q))?.[0];
+ const propertyIntent=!!city||!!type||has(/عقار|عقارات|سعر|اسعار|ميزاني|ارخص|اغلي|اغلى|بيع|ايجار|استئجار|شراء|بدور|بدي|property|properties|price|budget|rent|sale|buy|listing|cheapest|expensive/);
+ const finance=has(/ايراد|دخل|ربح|ارباح|تحصيل|محصل|عمول|مصروف|دفعات|مدفوع|مالي|revenue|profit|commission|payment|income|expense|collection|financial/);
+ const accounts=has(/حسابات الموظفين|حسابات نشطه|صلاحيات|المستخدمين|staff accounts|permissions|active accounts|users/);
+ const appointments=has(/معاين|موعد|مواعيد|زيار|viewing|appointment|visit/),requests=has(/طلبات|طلباتي|requests/),customers=has(/عملاء|عملا|زبائن|زبون|customers|clients/),deals=has(/صفق|عقود|عقد|deals|contracts/),favorites=has(/مفضل|favorites|saved properties/);
+ if(accounts){
+  if(!["manager","admin"].includes(r))return say("إدارة الحسابات والصلاحيات ليست ضمن صلاحية حسابك.","Account administration is not within your role.");
+  const list=rows("accounts");return say("الحسابات في نطاقك: "+list.length+"، النشطة: "+list.filter(x=>x.active).length+". افتح صفحة حسابات الموظفين للمزيد.","Accounts in your scope: "+list.length+"; active: "+list.filter(x=>x.active).length+". See Staff accounts for details.");
+ }
+ const ownCustomer=r==="customer"?rows("customers").find(x=>x.account===a.username):null;
+ const scopedDeals=rows("deals").filter(d=>r==="employee"?d.employee_id===a.id:r==="customer"?!!ownCustomer&&d.customer_id===ownCustomer.id:["manager","accountant"].includes(r));
+ if(finance){
+  if(!["manager","accountant","employee","customer"].includes(r))return say("لا تتوفر البيانات المالية لهذا الحساب.","Financial records are unavailable to this role.");
+  const ids=new Set(scopedDeals.map(d=>d.id)),payments=rows("payments").filter(x=>ids.has(x.deal_id)),month=day().slice(0,7),monthly=has(/شهر|هذا الشهر|this month|monthly/),p=monthly?payments.filter(x=>String(x.date).startsWith(month)):payments;
+  if(has(/عمول|commission/)&&r==="customer")return say("عمولات الموظفين ليست ضمن صلاحية العميل.","Employee commissions are outside the customer role.");
+  const paid=add(p,"amount");
+  if(has(/عمول|commission/)){const key=r==="employee"?"employee_commission":"commission",val=add(monthly?scopedDeals.filter(x=>String(x.date).startsWith(month)):scopedDeals,key);return say("إجمالي العمولة المسجلة ضمن نطاقك: "+fmt(val)+".","Recorded commission within your scope: "+fmt(val)+".")}
+  if(has(/مصروف|expense|ربح|profit/)){
+   if(!["manager","accountant"].includes(r))return say("المصاريف وصافي التحصيل ليست ضمن صلاحيتك.","Expenses and net collections are outside your role.");
+   const out=[...rows("expenses"),...rows("payouts")].filter(x=>!monthly||String(x.date).startsWith(month)),expense=add(out,"amount");return say("التحصيل: "+fmt(paid)+"؛ المصروفات والصرف: "+fmt(expense)+"؛ صافي التدفق المسجل: "+fmt(paid-expense)+". ليس هذا تقديرًا للربح المحاسبي.","Collections: "+fmt(paid)+"; expenses and payouts: "+fmt(expense)+"; recorded net cash flow: "+fmt(paid-expense)+". This is not accounting profit.")}
+  return say("الدفعات المسجلة "+(monthly?"لهذا الشهر":"ضمن نطاق حسابك")+": "+fmt(paid)+" ("+p.length+" دفعة).","Recorded payments "+(monthly?"this month":"within your account scope")+": "+fmt(paid)+" ("+p.length+" payments).");
+ }
+ if(favorites){if(r!=="customer")return say("المفضلة الشخصية متاحة لحساب العميل.","Personal favorites are available to customer accounts.");return say("لديك "+rows("favorites").filter(x=>x.username===a.username).length+" عقار في المفضلة.","You have "+rows("favorites").filter(x=>x.username===a.username).length+" favorite properties.")}
+ if(deals&&!propertyIntent){if(!["manager","employee","accountant","customer"].includes(r))return say("لا تتوفر الصفقات لهذا الحساب.","Deals are unavailable to this account.");return say("عدد الصفقات المسجلة ضمن صلاحيتك: "+scopedDeals.length+".","Recorded deals within your scope: "+scopedDeals.length+".")}
+ if(customers&&!propertyIntent){if(!["manager","employee","accountant"].includes(r))return say("لا أستطيع عرض سجلات العملاء لهذا الحساب.","Customer records are not available to this role.");return say("عدد سجلات العملاء ضمن نطاقك: "+rows("customers").length+".","Customer records in your scope: "+rows("customers").length+".")}
+ if((appointments||requests)&&!propertyIntent){
+  if(r==="customer"){const n=rows("requests").filter(x=>x.username===a.username);return say("طلباتك المسجلة: "+n.length+"، الجديدة: "+n.filter(x=>x.status==="جديد").length+".","Your requests: "+n.length+"; new: "+n.filter(x=>x.status==="جديد").length+".")}
+  if(!["manager","employee"].includes(r))return say("هذا القسم غير متاح لحسابك.","This section is not available to your role.");
+  const list=rows(appointments?"appointments":"requests"),active=list.filter(x=>appointments?x.status==="scheduled":x.status==="جديد");return say("السجلات ضمن نطاقك: "+list.length+"، المفتوحة: "+active.length+".","Records in your scope: "+list.length+"; open: "+active.length+".")
+ }
+ if(propertyIntent){
+  if(r==="accountant"&&!allowed("properties"))return say("حساب المحاسب يعرض العقارات المرتبطة بالصفقات المالية فقط. استخدم قسم الصفقات أو تصفح الكتالوج العام بعد الخروج.","The accountant account is limited to properties related to financial deals. Use Deals or browse the public catalog after sign-out.");
+  let p=rows("properties").filter(x=>x.status==="available");
+  if(city)p=p.filter(x=>normalized(rows("areas").find(a=>a.id===x.area_id)?.city)===normalized(city));
+  if(type)p=p.filter(x=>normalized(x.type)===normalized(type));
+  if(has(/ايجار|استئجار|rent|rental/))p=p.filter(x=>x.offer==="rent");else if(has(/للبيع|شراء|اشتري|for sale|buy|sale/))p=p.filter(x=>x.offer==="sale");
+  const budget=q.match(/(?:تحت|اقل من|اقل عن|حدود|ميزانيتي|ميزانيه|حتى|لحد|ما يزيد عن|بحد اقصي|بحد اقصى|under|below|up to|budget(?: of)?|max(?:imum)?|less than)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(الف|الاف|k|thousand|مليون|million|m\b)?/);
+  if(budget){let limit=Number(budget[1])*(/الف|الاف|k|thousand/.test(budget[2]||"")?1000:/مليون|million|^m$/.test(budget[2]||"")?1000000:1);p=p.filter(x=>num(x.price)<=limit)}
+  if(!p.length)return say("لا توجد عقارات متاحة مطابقة في البيانات التي أستطيع الوصول إليها. جرّب مدينة أو ميزانية أخرى.","No available properties match the records I can access. Try another city or budget.");
+  const rent=p.filter(x=>x.offer==="rent"),sale=p.filter(x=>x.offer==="sale");
+  const show=x=>x.slice(0,3).map(y=>y.title+" — "+fmt(num(y.price))+(y.offer==="rent"?say(" / شهر"," / month"):"")).join("\n");
+  const sorted=[...p].sort((x,y)=>has(/اغل|اعلي سعر|expensive|highest/)?num(y.price)-num(x.price):num(x.price)-num(y.price));
+  if(has(/متوسط|average|mean/)){const mean=x=>x.length?fmt(add(x,"price")/x.length):say("لا توجد","None");return say("عدد المطابق: "+p.length+". متوسط سعر البيع: "+mean(sale)+"؛ متوسط الإيجار الشهري: "+mean(rent)+". لا أخلط البيع مع الإيجار.","Matches: "+p.length+". Average sale price: "+mean(sale)+"; average monthly rent: "+mean(rent)+". Sale and rent are not combined.")}
+  if(has(/افضل فرص|اولوي|تسويق|top sale|sale score|marketing/)&&["manager","employee","admin"].includes(r)&&allowed("agentAI")){const ids=new Set(p.map(x=>x.id)),score=saleScores().filter(x=>ids.has(x.id)).slice(0,5);if(score.length)return say("أولوية البيع وفق قواعد التحليل المحلية (وليست احتمال بيع):\n","Sale priority under local scoring rules (not a sale probability):\n")+score.map(x=>x.title+" — "+x.score+"/100").join("\n")}
+  if(has(/كم|عدد|how many|count/)&&!budget&&!has(/ارخص|اغل|cheapest|expensive/))return say("عدد العقارات المطابقة: "+p.length+" (للبيع "+sale.length+"، للإيجار "+rent.length+").","Matching properties: "+p.length+" (sale "+sale.length+", rent "+rent.length+").");
+  return say("وجدت "+p.length+" عقارًا مطابقًا. البيع والإيجار الشهري منفصلان:\n","Found "+p.length+" matches. Sale prices and monthly rents are separate:\n")+(sale.length?say("للبيع:\n","For sale:\n")+show(sorted.filter(x=>x.offer==="sale"))+"\n":"")+(rent.length?say("للإيجار:\n","For rent:\n")+show(sorted.filter(x=>x.offer==="rent")):"")+say("\nالنتائج من سجلات المنصة التوضيحية، وليست عروضًا سوقية مؤكدة.","\nResults are from illustrative platform records, not verified market listings.");
+ }
+ if(has(/كيف|وين|اين|where|how|help|مساعده|شو بتقدر/)){
+  const pagesList=r==="guest"?say("تصفح العقارات، التسجيل والدخول","Browse properties, registration and sign-in"):r==="customer"?say("العقارات، المفضلة، الطلبات، حسابي","Properties, favorites, requests and account"):(rolePages[r]||[]).filter(x=>allowed(x)).map(x=>en?translate(pages[x]||x):pages[x]||x).join(" · ");
+  return say("الدور: "+titles[r][0]+". يمكنك استخدام: "+pagesList+". اسأل عن وظيفة محددة أو عدد العقارات أو الأسعار.","Role: "+titles[r][1]+". Available: "+pagesList+". Ask about a specific feature, property count or prices.");
+ }
+ return say("ما قدرت أحدد المقصود بدقة من السؤال. بقدر أساعدك بالعقارات والأسعار والمدن والميزانية والمعاينات والصفقات والمالية ضمن صلاحياتك. وضّح السؤال أو اذكر المدينة ونوع العقار. هذا مساعد محلي وليس نموذجًا لغويًا عامًا.","I could not determine the intent reliably. I can help with properties, prices, cities, budgets, viewings, deals and finance within your permissions. Please specify the question. This is a local assistant, not a general language model.");
+}
+window.aqLocalAssistantAnswer=answer;
+let assistantDialog;
+function openAssistant(){
+ if(assistantDialog?.open)return;
+ if(!assistantDialog){assistantDialog=document.createElement("dialog");assistantDialog.id="aq-assistant-dialog";assistantDialog.setAttribute("aria-labelledby","aq-assistant-title");document.body.append(assistantDialog)}
+ assistantDialog.innerHTML='<div class="aq-assistant-head"><img src="assets/logo-mark.svg" alt=""><h2 id="aq-assistant-title"></h2><button class="secondary aq-agent-close" type="button">×</button></div><p class="aq-agent-description"></p><div class="aq-agent-transcript" aria-live="polite"></div><form class="aq-agent-form"><label for="aq-agent-question"></label><textarea id="aq-agent-question" rows="2" maxlength="600" required></textarea><button type="submit"></button></form>';
+ const en=getLang()==="en",tr=assistantDialog.querySelector(".aq-agent-transcript"),form=assistantDialog.querySelector("form"),input=form.querySelector("textarea");
+ assistantDialog.dir=en?"ltr":"rtl";
+ assistantDialog.querySelector("h2").textContent=en?"Aqarak assistant":"مساعد عقارك";
+ assistantDialog.querySelector(".aq-agent-description").textContent=en?"Local data assistant. Uses your account's permitted records; no external language model.":"مساعد بيانات محلي يفهم أسئلة شائعة بالفصحى والعامية والإنجليزية، ضمن صلاحيات حسابك.";
+ form.querySelector("label").textContent=en?"Your question":"سؤالك";input.placeholder=en?"Example: villas in Amman under 200k":"مثال: شو أرخص شقة بعمان تحت 70 ألف؟";form.querySelector("button").textContent=en?"Send":"إرسال";
+ const append=(text,who)=>{const n=document.createElement("p");n.className="aq-agent-"+who;n.textContent=text;tr.append(n);tr.scrollTop=tr.scrollHeight};
+ append(en?"Ask about listings, prices, requests or authorized office records.":"اسأل عن العقارات أو الأسعار أو سجلات العمل المسموح بها.","reply");
+ assistantDialog.querySelector(".aq-agent-close").onclick=()=>assistantDialog.close();
+ form.onsubmit=e=>{e.preventDefault();const q=input.value.trim();if(!q)return;append(q,"question");try{append(answer(q),"reply")}catch(err){append(en?"Unable to retrieve the authorized records.":"تعذر قراءة السجلات المصرح بها.","reply")}input.value="";input.focus()};
+ assistantDialog.showModal();input.focus();
+}
+const priorAnswer=aqAnswer;
+aqAnswer=function(){if(!allowed("insights"))return;const q=document.querySelector("#aq-question"),out=document.querySelector("#aq-answer");if(q&&out)out.textContent=answer(q.value)};
+function categoryArt(value){
+ const type=normalized(value);
+ const fill=type==="ارض"?"#4c9b79":type==="مكتب"?"#6295a8":"#ed9b49";
+ const roofs=type==="ارض"?'<path d="M11 24 35 13 62 25 38 37Z" fill="#73a986"/><path d="M29 24v-9M47 28V15" stroke="#567b58" stroke-width="3"/><circle cx="29" cy="13" r="6" fill="#477b5e"/><circle cx="47" cy="13" r="6" fill="#477b5e"/>':type==="شقه"||type==="مكتب"?'<path d="M21 14 39 6 53 15 53 34 35 43 21 34Z" fill="'+fill+'"/><path d="M39 6 53 15 53 34 35 43 35 24Z" fill="#426575"/><path d="M24 20 32 24v5l-8-4M24 29l8 4v5l-8-4M40 25l9-5v5l-9 5M40 34l9-5v5l-9 5" fill="#d2e7e5"/>':'<path d="M16 25 35 14 56 25 56 38 35 47 16 36Z" fill="'+fill+'"/><path d="M12 25 35 9 60 24 35 36Z" fill="#e5e1d4"/><path d="M35 36 56 25 56 38 35 47Z" fill="#795635"/><path d="M20 28 30 34v8l-10-5M41 34l10-5v6l-10 5" fill="#294653"/>';
+ const n=document.createElement("span");n.className="aq-type-art";n.setAttribute("aria-hidden","true");n.innerHTML='<svg viewBox="0 0 72 53" width="54" height="44" xmlns="http://www.w3.org/2000/svg"><path d="M4 39 35 25 68 38 36 52Z" fill="#7d6957"/><path d="M4 39 36 52 68 38" fill="none" stroke="#f0a15b" stroke-width="2"/>'+roofs+'</svg>';return n
+}
+function enrich(){
+ const root=app.querySelector(".access-form,.register-card .card.login,#main,.storefront main");
+ if(!root)return;
+ if(!root.querySelector(":scope>.aq-preferences")){
+  const bar=document.createElement("div");bar.className="aq-preferences";
+  const language=document.createElement("button");language.type="button";language.className="secondary aq-lang-control aq-no-translate";language.textContent=getLang()==="ar"?"English":"العربية";language.setAttribute("aria-label","Change interface language");language.onclick=()=>setLanguage(getLang()==="ar"?"en":"ar");
+  const theme=document.createElement("label");theme.className="aq-theme-label";theme.append(document.createTextNode("المظهر "));
+  const select=document.createElement("select");select.className="aq-theme-mode";select.setAttribute("aria-label","المظهر");for(const [value,label] of [["system","حسب الجهاز"],["light","الوضع النهاري"],["dark","الوضع الداكن"]]){const o=document.createElement("option");o.value=value;o.textContent=label;select.append(o)}select.value=aqThemeMode();select.onchange=()=>aqSetTheme(select.value);theme.append(select);
+  const helper=document.createElement("button");helper.type="button";helper.className="aq-open-assistant";helper.textContent="اسأل عقارك";helper.onclick=openAssistant;
+  bar.append(language,theme,helper);root.prepend(bar);
+ }
+ for(const chip of app.querySelectorAll(".v3-store-filters button:not(:has(.aq-type-art))"))chip.prepend(categoryArt(chip.dataset.value||""));
+ if(assistantDialog?.open)assistantDialog.close();
+ updateLanguage();
+}
+for(const name of ["login","registerView","render","publicView"]){
+ const old=({login,registerView,render,publicView})[name];
+ const next=function(...args){const result=old(...args);if(result&&typeof result.then==="function")return result.then(x=>{enrich();return x});enrich();return result};
+ if(name==="login")login=next;else if(name==="registerView")registerView=next;else if(name==="render")render=next;else publicView=next;
+}
+enrich();updateLanguage();
+})();
