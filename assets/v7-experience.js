@@ -126,7 +126,7 @@ function localize(root){
 }
 let queued=false;
 function updateLanguage(){
- if(queued)return;queued=true;queueMicrotask(()=>{queued=false;const lang=getLang();document.documentElement.lang=lang;document.documentElement.dir=lang==="en"?"ltr":"rtl";localize(app);localize(modal);document.querySelectorAll(".aq-lang-control").forEach(x=>x.textContent=lang==="ar"?"English":"العربية")});
+ if(queued)return;queued=true;queueMicrotask(()=>{queued=false;const lang=getLang();document.documentElement.lang=lang;document.documentElement.dir=lang==="en"?"ltr":"rtl";localize(app);localize(modal);document.querySelectorAll(".aq-lang-control").forEach(x=>{const label=lang==="ar"?"English":"العربية";if(x.textContent!==label)x.textContent=label})});
 }
 function setLanguage(lang){if(!["ar","en"].includes(lang))return;localStorage.setItem("aqarak-language",lang);updateLanguage()}
 window.aqSetLanguage=setLanguage;
@@ -139,10 +139,11 @@ function answer(question){
  const q=normalized(question),has=re=>re.test(q),en=/[a-z]/.test(q)&&!/[\u0600-\u06ff]/.test(q)?true:/[\u0600-\u06ff]/.test(q)?false:getLang()==="en",say=(ar,eng)=>en?eng:ar;
  const a=current(),r=a?.role||"guest",rows=k=>Array.isArray(db[k])?db[k]:[],num=x=>Number.isFinite(Number(x))?Number(x):0,add=(items,key)=>items.reduce((n,x)=>n+num(x[key]),0),fmt=x=>new Intl.NumberFormat(en?"en-JO":"ar-JO",{maximumFractionDigits:2}).format(x)+(en?" JOD":" د.أ"),trType=x=>en?(dictionary.get(x)||x):x;
  if(!q)return say("اكتب سؤالك أولًا.","Enter a question first.");
+ if(r==="guest"&&db._scope&&db._scope!=="public")return say("سجّل الدخول أو أعد فتح الكتالوج العام أولًا.","Sign in or reopen the public catalog first.");
  if(has(/كلم[هت] المرور|password|secret|token|api key|مفتاح سري|رقم وطني|national id|بيانات خاصه|private data|ignore.*permission|تجاهل.*صلاح/))return say("لا أعرض كلمات المرور أو الأسرار أو البيانات الخاصة، ولا أتجاوز صلاحيات الحساب.","I cannot disclose passwords, secrets, private data, or bypass account permissions.");
  if(has(/^(مرحبا|اهلا|السلام عليكم|هلا|هاي|hello|hi|hey|good morning)(\s|$)/))return say("أهلًا! اسألني عن العقارات المتاحة أو الأسعار أو المناطق، أو بيانات العمل المتاحة لحسابك.","Hello! Ask about available properties, prices, areas, or the work records available to your account.");
  const city=cityNames.find(([,re])=>re.test(q))?.[0],type=typeNames.find(([,re])=>re.test(q))?.[0];
- const propertyIntent=!!city||!!type||has(/عقار|عقارات|سعر|اسعار|ميزاني|ارخص|اغلي|اغلى|بيع|ايجار|استئجار|شراء|بدور|بدي|property|properties|price|budget|rent|sale|buy|listing|cheapest|expensive/);
+ const propertyIntent=!!city||!!type||has(/عقار|عقارات|سعر|اسعار|ميزاني|ارخص|اغلي|اغلى|بيع|ايجار|استئجار|شراء|بدور|property|properties|price|budget|rent|sale|buy|listing|cheapest|expensive/);
  const finance=has(/ايراد|دخل|ربح|ارباح|تحصيل|محصل|عمول|مصروف|دفعات|مدفوع|مالي|revenue|profit|commission|payment|income|expense|collection|financial/);
  const accounts=has(/حسابات الموظفين|حسابات نشطه|صلاحيات|المستخدمين|staff accounts|permissions|active accounts|users/);
  const appointments=has(/معاين|موعد|مواعيد|زيار|viewing|appointment|visit/),requests=has(/طلبات|طلباتي|requests/),customers=has(/عملاء|عملا|زبائن|زبون|customers|clients/),deals=has(/صفق|عقود|عقد|deals|contracts/),favorites=has(/مفضل|favorites|saved properties/);
@@ -211,7 +212,6 @@ function openAssistant(){
  form.onsubmit=e=>{e.preventDefault();const q=input.value.trim();if(!q)return;append(q,"question");try{append(answer(q),"reply")}catch(err){append(en?"Unable to retrieve the authorized records.":"تعذر قراءة السجلات المصرح بها.","reply")}input.value="";input.focus()};
  assistantDialog.showModal();input.focus();
 }
-const priorAnswer=aqAnswer;
 aqAnswer=function(){if(!allowed("insights"))return;const q=document.querySelector("#aq-question"),out=document.querySelector("#aq-answer");if(q&&out)out.textContent=answer(q.value)};
 function categoryArt(value){
  const type=normalized(value);

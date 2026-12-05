@@ -25,7 +25,7 @@ jobs:
           from pathlib import Path
           from playwright.sync_api import sync_playwright
           url="https://aqarak-pro.pages.dev/"
-          files=["index.html","aqarak-cloud.js","assets/premium-v3.css","assets/premium-v3.js","assets/v7-experience.css","assets/v7-experience.js","sw.js","manifest.webmanifest","release.json"]
+          files=["index.html","aqarak-cloud.js","assets/premium-v3.css","assets/premium-v3.js","assets/v7-experience.css","assets/v7-experience.js","sw.js","manifest.webmanifest","assets/logo-mark.svg","assets/icon.svg","assets/icon-192.png","assets/icon-512.png","assets/aq-architecture.svg","release.json"]
           commit=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
           def check(path):
               try:
