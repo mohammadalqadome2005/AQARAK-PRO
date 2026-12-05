@@ -44,6 +44,8 @@ def assert_clean_branding(page):
  for label in ["Premium Workspace", "AQARAK PRO V7", "AQARAK PRO · V7", "GitHub Pages", "نسخة عرض · بيانات غير حقيقية", "بيانات النسخة التجريبية"]:
   assert page.get_by_text(label,exact=False).count()==0, label
 
+screens=ROOT/"visual-checks"
+screens.mkdir(exist_ok=True)
 with sync_playwright() as p:
  browser=p.chromium.launch()
  # Verify the unmodified public shell before injecting test fixtures.
@@ -91,7 +93,12 @@ with sync_playwright() as p:
    expect(page.locator("#login .sign-in")).to_have_text("دخول إلى النظام")
    expect(page.locator("html")).to_have_attribute("dir","rtl")
    assert page.locator(".aq-architecture-model").evaluate("(e)=>e.complete&&e.naturalWidth>0")
+   assert page.locator(".aq-architecture-model").get_attribute("src")=="assets/brand/login-scene.webp"
+   assert page.locator(".aq-auth-brand img").get_attribute("src")=="assets/brand/logo-full.webp"
+   if width==1440:
+    assert page.locator(".access-panel").evaluate("(e)=>e.getBoundingClientRect().left>document.querySelector('.access-brand').getBoundingClientRect().left")
 
+   if role=="manager": page.screenshot(path=str(screens/f"login-dark-{width}.png"),animations="disabled")
    assert page.locator(".sign-in").evaluate("(e)=>getComputedStyle(e).backgroundColor==='rgb(240, 75, 20)'")
    if role=="manager":
     assert page.locator(".access").evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage.includes('premium-villa-1.svg')")
@@ -145,6 +152,8 @@ with sync_playwright() as p:
     assert_office_header(page)
     assert page.locator(".v3-metric").count()==4
     assert page.locator(".v7-role-banner").count()==1
+    assert page.locator(".aq-role-ring").count()==1
+    assert page.locator(".darna-lockup img").get_attribute("src")=="assets/brand/logo-emblem.webp"
     assert page.locator(".v7-notice-count").count()==1
     assert page.evaluate("db.accounts.every(a=>!(\"password\" in a))")
     assert page.locator(f'.v41-analytics-grid[data-role="{role}"]').count()==1
@@ -163,6 +172,9 @@ with sync_playwright() as p:
     page.locator(".cw-customer-nav").wait_for()
     assert_store_header(page)
     assert page.locator(".v3-store-filters").count()==1
+    assert page.locator(".aq-store-model").get_attribute("src")=="assets/brand/store-scene.webp"
+    assert page.locator(".aq-reference-rail .aq-filters").count()==1
+    assert page.locator(".aq-type-art img").count()>0
     assert page.locator(".cw-customer-nav button").count()==4
     assert page.locator(".v41-customer-stat").count()==3
     assert page.locator(".v7-customer-overview").count()==1
@@ -287,6 +299,7 @@ with sync_playwright() as p:
    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2"),(role,width,"day mode overflow")
    page.evaluate("aqTheme()")
    assert page.evaluate(snapshot,selectors)==before
+   page.screenshot(path=str(screens/f"{role}-dark-{width}.png"),animations="disabled")
    print(f"PASS typography stable in light/dark {role} {width}",flush=True)
    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2"),f"Horizontal overflow {role} {width}"
    assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--v3-forest').trim()==='#0d0f11'")
