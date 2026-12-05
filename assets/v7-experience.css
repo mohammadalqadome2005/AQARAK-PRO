@@ -149,7 +149,7 @@ html,body,button,input,select,textarea,dialog{font-family:var(--v7-font)}
 #app>.access .aq-auth-brand,#app>.register-shell .aq-register-brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;color:#f7e7d3;font-size:32px;font-weight:900;line-height:1.12;margin:0 0 18px}
 .aq-auth-brand img,.aq-register-brand img{width:94px;height:94px;object-fit:contain;filter:drop-shadow(0 7px 12px #d7772336)}
 .aq-auth-brand small,.aq-register-brand small{display:block;font-size:10px;letter-spacing:2px;direction:ltr;margin-top:7px;color:inherit}
-#app>.access .access-brand .aq-architecture-model,#app>.register-shell .register-visual .aq-architecture-model{display:block;width:min(100%,650px);max-height:clamp(160px,36vh,365px);object-fit:contain;align-self:center;filter:drop-shadow(0 17px 18px #0007);pointer-events:none}
+
 #app>.access .access-brand h1,#app>.register-shell .register-visual h1{font-size:clamp(25px,3.3vw,46px);margin:12px 0 7px}
 #app>.access .brandmark,#app>.register-shell .brandmark{border:0;background:transparent;box-shadow:none}
 #app>.access .sign-in,#app>.register-shell #reg>button{background-color:#f04b14!important;background-image:linear-gradient(180deg,#ffc371 0%,#f29023 42%,#a74708 100%)!important;color:#101419!important;border:1px solid #ffd29a!important;box-shadow:0 5px 0 #74320d,0 12px 24px #a850223f,inset 0 1px 0 #fff3c4!important}
@@ -167,8 +167,8 @@ html,body,button,input,select,textarea,dialog{font-family:var(--v7-font)}
 #app .darna-lockup img{filter:drop-shadow(0 4px 7px #e8913440)}
 #app .storefront .store-header,#app>.aq-office-header{background-image:radial-gradient(ellipse at 50% -15%,#a85a2635,transparent 70%)!important}
 .storefront .store-hero{position:relative;overflow:hidden;background-image:linear-gradient(130deg,#1b2831,#111519)!important}
-.storefront .store-hero .store-slide-img{opacity:.21!important;filter:saturate(.7)}
-.storefront .store-hero .aq-store-model{position:absolute;inset:auto auto 2% 1%;width:48%;height:90%;object-fit:contain;filter:drop-shadow(0 14px 18px #000a);pointer-events:none}
+
+
 .storefront .store-hero .store-hero-content{position:relative;z-index:2;max-width:53%}
 :root.aq-dark #main .v3-metric,:root.aq-dark #main .v3-panel,:root.aq-dark #main .card,:root.aq-dark .storefront .card,:root.aq-dark .v7-customer-overview,:root.aq-dark #main .v7-panel{background-image:linear-gradient(155deg,#ffffff0b,transparent 35%,#ff9a2810)!important;border-color:#76513b!important;box-shadow:var(--aq-depth),inset 0 1px 0 #ffffff12!important}
 :root:not(.aq-dark) #main .v3-metric,:root:not(.aq-dark) #main .v3-panel,:root:not(.aq-dark) #main .card,:root:not(.aq-dark) .storefront .card,:root:not(.aq-dark) #main .v7-panel{background-image:linear-gradient(150deg,#fff,transparent 55%,#f5e4d34a)!important;box-shadow:var(--aq-depth)!important}
@@ -185,7 +185,7 @@ html,body,button,input,select,textarea,dialog{font-family:var(--v7-font)}
 .v3-store-filters button{min-width:92px}
 #app .v7-install{background-color:#a92d13;background-image:linear-gradient(160deg,#d66b18,#a92d13 82%);box-shadow:0 3px 0 #68210d,inset 0 1px 0 #ffbd7166}
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){#main .v3-metric:hover,.storefront .property:hover{transform:perspective(950px) translateY(-5px) rotateX(1.5deg);box-shadow:0 15px 35px #0003,0 0 0 1px #c18a4b66!important}.aq-architecture-model{animation:aq-model-float 7s ease-in-out infinite}@keyframes aq-model-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}}
-@media(max-width:700px){#app>.access .access-brand .aq-architecture-model,#app>.register-shell .register-visual .aq-architecture-model{max-height:175px;width:100%}#app>.access .access-brand h1,#app>.register-shell .register-visual h1{font-size:24px!important}#app>.access .aq-auth-brand img,#app>.register-shell .aq-register-brand img{width:70px;height:70px}.storefront .store-hero .aq-store-model{opacity:.45;width:85%;height:62%;inset:auto auto 0 0}.storefront .store-hero .store-hero-content{max-width:100%;text-shadow:0 2px 9px #000}.v3-store-filters button{min-width:80px}}
+@media(max-width:700px){#app>.access .access-brand h1,#app>.register-shell .register-visual h1{font-size:24px!important}#app>.access .aq-auth-brand img,#app>.register-shell .aq-register-brand img{width:70px;height:70px}.storefront .store-hero .store-hero-content{max-width:100%;text-shadow:0 2px 9px #000}.v3-store-filters button{min-width:80px}}
 @media(prefers-reduced-motion:reduce){.aq-architecture-model,.aq-store-model{animation:none!important;transform:none!important}}
 
 /* Preferences and local assistant, shared by every role and authentication screen. */
@@ -222,4 +222,4 @@ html,body,button,input,select,textarea,dialog{font-family:var(--v7-font)}
 :root:not(.aq-dark) #app>.aq-office-header input{background:#fff;color:#283038;border-color:#b5ac9d}
 :root:not(.aq-dark) #app>.aq-office-header input::placeholder{color:#5d6871}
 :root:not(.aq-dark) #app .mobilebar button:not(.active),:root:not(.aq-dark) #app .cw-customer-nav button:not(.active){color:#38444d}
-@media(min-width:701px){:root[dir=ltr] .storefront .store-hero .aq-store-model{inset:auto 1% 2% auto}}
+@media(min-width:701px){:root[dir=ltr] }

@@ -200,7 +200,7 @@ let assistantDialog;
 function openAssistant(){
  if(assistantDialog?.open)return;
  if(!assistantDialog){assistantDialog=document.createElement("dialog");assistantDialog.id="aq-assistant-dialog";assistantDialog.setAttribute("aria-labelledby","aq-assistant-title");document.body.append(assistantDialog)}
- assistantDialog.innerHTML='<div class="aq-assistant-head"><img src="assets/logo-mark.svg" alt=""><h2 id="aq-assistant-title"></h2><button class="secondary aq-agent-close" type="button">×</button></div><p class="aq-agent-description"></p><div class="aq-agent-transcript" aria-live="polite"></div><form class="aq-agent-form"><label for="aq-agent-question"></label><textarea id="aq-agent-question" rows="2" maxlength="600" required></textarea><button type="submit"></button></form>';
+ assistantDialog.innerHTML='<div class="aq-assistant-head"><img src="assets/brand/logo-emblem.webp" alt=""><h2 id="aq-assistant-title"></h2><button class="secondary aq-agent-close" type="button">×</button></div><p class="aq-agent-description"></p><div class="aq-agent-transcript" aria-live="polite"></div><form class="aq-agent-form"><label for="aq-agent-question"></label><textarea id="aq-agent-question" rows="2" maxlength="600" required></textarea><button type="submit"></button></form>';
  const en=getLang()==="en",tr=assistantDialog.querySelector(".aq-agent-transcript"),form=assistantDialog.querySelector("form"),input=form.querySelector("textarea");
  assistantDialog.dir=en?"ltr":"rtl";
  assistantDialog.querySelector("h2").textContent=en?"Aqarak assistant":"مساعد عقارك";
@@ -214,10 +214,32 @@ function openAssistant(){
 }
 aqAnswer=function(){if(!allowed("insights"))return;const q=document.querySelector("#aq-question"),out=document.querySelector("#aq-answer");if(q&&out)out.textContent=answer(q.value)};
 function categoryArt(value){
- const type=normalized(value);
- const fill=type==="ارض"?"#4c9b79":type==="مكتب"?"#6295a8":"#ed9b49";
- const roofs=type==="ارض"?'<path d="M11 24 35 13 62 25 38 37Z" fill="#73a986"/><path d="M29 24v-9M47 28V15" stroke="#567b58" stroke-width="3"/><circle cx="29" cy="13" r="6" fill="#477b5e"/><circle cx="47" cy="13" r="6" fill="#477b5e"/>':type==="شقه"||type==="مكتب"?'<path d="M21 14 39 6 53 15 53 34 35 43 21 34Z" fill="'+fill+'"/><path d="M39 6 53 15 53 34 35 43 35 24Z" fill="#426575"/><path d="M24 20 32 24v5l-8-4M24 29l8 4v5l-8-4M40 25l9-5v5l-9 5M40 34l9-5v5l-9 5" fill="#d2e7e5"/>':'<path d="M16 25 35 14 56 25 56 38 35 47 16 36Z" fill="'+fill+'"/><path d="M12 25 35 9 60 24 35 36Z" fill="#e5e1d4"/><path d="M35 36 56 25 56 38 35 47Z" fill="#795635"/><path d="M20 28 30 34v8l-10-5M41 34l10-5v6l-10 5" fill="#294653"/>';
- const n=document.createElement("span");n.className="aq-type-art";n.setAttribute("aria-hidden","true");n.innerHTML='<svg viewBox="0 0 72 53" width="54" height="44" xmlns="http://www.w3.org/2000/svg"><path d="M4 39 35 25 68 38 36 52Z" fill="#7d6957"/><path d="M4 39 36 52 68 38" fill="none" stroke="#f0a15b" stroke-width="2"/>'+roofs+'</svg>';return n
+ const type=normalized(value),path=type==="ارض"?"land":type==="شقه"?"apartment":type==="مكتب"||type==="محل"?"office":"villa";
+ const n=document.createElement("span");n.className="aq-type-art";n.setAttribute("aria-hidden","true");
+ const img=document.createElement("img");img.src="assets/brand/"+path+".webp";img.alt="";img.width=104;img.height=68;n.append(img);return n
+}
+function referenceLayout(){
+ const store=app.querySelector(".storefront"),list=store?.querySelector("#store-list"),filters=list?.querySelector(".aq-filters");
+ if(filters&&!list.querySelector(".aq-reference-rail")){
+  const rail=document.createElement("aside");rail.className="aq-reference-rail";list.append(rail);rail.append(filters);
+  const title=document.createElement("h3");title.textContent="تصفية النتائج";filters.prepend(title);
+  const region=document.createElement("section");region.className="aq-region-panel";
+  const h=document.createElement("h3");h.textContent="أبرز المحافظات";region.append(h);
+  const art=document.createElement("div");art.className="aq-region-art";art.setAttribute("aria-hidden","true");art.innerHTML='<svg viewBox="0 0 220 104" xmlns="http://www.w3.org/2000/svg"><path d="M91 5 116 18 137 13 198 35 178 54 158 55 178 80 103 98 63 80 78 56 56 28Z" fill="#3f4a50" stroke="#899a9c"/><path d="M80 18 102 44 131 48 176 67M61 31 102 44 103 98M102 44 137 13M110 27 119 85" fill="none" stroke="#ffad55" stroke-width="1.8"/><g fill="#ff981f" stroke="#fff2ce" stroke-width="1.4"><circle cx="90" cy="22" r="6"/><circle cx="104" cy="48" r="6"/><circle cx="124" cy="39" r="6"/></g></svg>';region.append(art);
+  const cities=store.querySelector(".store-cities");if(cities)region.append(cities);rail.append(region);
+ }
+ const dashboard=app.querySelector(".v3-dashboard");if(!dashboard||dashboard.querySelector(".aq-role-ring"))return;
+ const title=dashboard.querySelector(".v3-title"),quick=dashboard.querySelector(".v3-quick")?.closest(".v3-panel"),two=dashboard.querySelector(".v3-two");const banner=dashboard.querySelector(".v7-role-banner");if(title&&banner){title.append(banner);banner.classList.add("aq-compact-role-banner")};const crumb=app.querySelector("#main>.cw-crumb"),prefs=app.querySelector("#main>.aq-preferences");if(crumb&&prefs)prefs.append(crumb);
+ if(quick&&title){quick.classList.add("aq-reference-quick");title.before(quick)}
+ const r=current()?.role,arr=k=>Array.isArray(db[k])?db[k]:[],count=(data,test)=>data.filter(test).length;
+ let heading="حالة العقارات",values=[];
+ if(r==="manager"){const p=arr("properties");values=[["متاح",count(p,x=>x.status==="available")],["محجوز",count(p,x=>x.status==="reserved")],["مباع",count(p,x=>x.status==="sold")],["مؤجر",count(p,x=>x.status==="rented")],["مؤرشف",count(p,x=>x.status==="archived")]]}
+ else if(r==="admin"){heading="حالة الحسابات";const p=arr("accounts");values=[["حسابات نشطة",count(p,x=>x.active)],["حسابات معطلة",count(p,x=>!x.active)]]}
+ else if(r==="employee"||r==="accountant"){heading="الصفقات حسب نوع العقد";const p=arr("deals").filter(x=>r!=="employee"||x.employee_id===current().id);values=[["بيع",count(p,x=>x.kind==="sale")],["إيجار",count(p,x=>x.kind==="rent")],["أخرى",count(p,x=>x.kind!=="sale"&&x.kind!=="rent")]]}
+ const total=values.reduce((n,x)=>n+x[1],0),colors=["#ff9b27","#70a9ac","#c2c7c8","#b2764e","#727c87"];if(!two||!values.length)return;
+ const box=document.createElement("section");box.className="v3-panel aq-role-ring";const h=document.createElement("h2");h.textContent=heading;box.append(h);
+ const ring=document.createElement("div");ring.className="aq-ring";let offset=0;const stops=values.map((x,i)=>{const start=offset;offset+=total?100*x[1]/total:0;return colors[i]+" "+start+"% "+offset+"%"});ring.style.setProperty("--aq-ring-color",total?"conic-gradient("+stops.join(",")+")":"#778087");const num=document.createElement("strong");num.textContent=String(total);ring.append(num);ring.setAttribute("aria-hidden","true");box.append(ring);
+ const legend=document.createElement("div");legend.className="aq-ring-legend";values.forEach((x,i)=>{const line=document.createElement("div"),dot=document.createElement("i"),label=document.createElement("span"),value=document.createElement("b");dot.style.backgroundColor=colors[i];label.textContent=x[0];value.textContent=String(x[1]);line.append(dot,label,value);legend.append(line)});box.append(legend);two.prepend(box)
 }
 function enrich(){
  const root=app.querySelector(".access-form,.register-card .card.login,#main,.storefront main");
@@ -231,6 +253,7 @@ function enrich(){
   bar.append(language,theme,helper);root.prepend(bar);
  }
  for(const chip of app.querySelectorAll(".v3-store-filters button:not(:has(.aq-type-art))"))chip.prepend(categoryArt(chip.dataset.value||""));
+ referenceLayout();
  if(assistantDialog?.open)assistantDialog.close();
  updateLanguage();
 }

@@ -24,6 +24,12 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python tests/workspace_browser.py
       - run: python tests/pwa_performance.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aqarak-visual-checks
+          path: visual-checks/
+          if-no-files-found: warn
   cloud-auth:
     runs-on: ubuntu-24.04
     timeout-minutes: 6
