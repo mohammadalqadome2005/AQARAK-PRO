@@ -78,6 +78,8 @@ with sync_playwright() as p:
    assert_clean_branding(page)
    assert page.locator(".aq-auth-brand").inner_text().startswith("عقارك")
    assert page.locator(".aq-auth-brand img").evaluate("(e)=>e.complete&&e.naturalWidth>0")
+   page.mouse.move(width-1,height-1)
+   page.wait_for_function("""()=>{const e=document.querySelector('.v7-install');if(!e)return false;const s=getComputedStyle(e);return s.color==='rgb(255, 255, 255)' && s.backgroundColor==='rgb(169, 45, 19)' && e.getBoundingClientRect().height>=44}""",timeout=5000)
    assert page.locator(".v7-install").evaluate("(e)=>getComputedStyle(e).color===\'rgb(255, 255, 255)\' && getComputedStyle(e).backgroundColor===\'rgb(169, 45, 19)\' && e.getBoundingClientRect().height>=44")
    assert page.locator("#login-user").evaluate("(e)=>parseFloat(getComputedStyle(e).fontSize)>=16")
    assert page.evaluate("aqThemeMode()==='system'")
