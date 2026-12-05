@@ -180,7 +180,23 @@ with sync_playwright() as p:
     page.locator(".cw-customer-nav").wait_for()
     assert_store_header(page)
     assert page.locator(".v3-store-filters").count()==1
-    assert page.locator(".aq-store-model").get_attribute("src")=="assets/brand/store-scene.webp"
+    assert page.locator(".store-slide-img").count()==6
+    assert page.locator(".store-slide-img.current").get_attribute("src")=="assets/brand/store-scene.webp"
+    page.wait_for_function("""()=>{const h=document.querySelector('.store-hero'),i=h.querySelector('.current'),r=h.getBoundingClientRect();return r.height>=innerHeight-115&&i.offsetWidth>=h.clientWidth-2&&i.offsetHeight>=h.clientHeight-2&&getComputedStyle(i).objectFit==='cover'&&getComputedStyle(i).opacity==='1'}""")
+    assert page.evaluate("storePlaying")
+    for i,kind in enumerate(["فيلا","منزل","أرض","شقة","محل","مكتب"]):
+     page.evaluate("(i)=>chooseSlide(i)",i)
+     assert page.locator(".store-slide-img.current").count()==1
+     assert page.locator(".store-hero h1").inner_text()==kind
+     page.locator(".store-hero-actions button").first.click()
+     assert page.locator("#aq-type").input_value()==kind
+    page.locator("#aq-type").select_option("")
+    page.emulate_media(reduced_motion="reduce")
+    page.wait_for_function("!storePlaying && storeTimer===0")
+    page.wait_for_function("getComputedStyle(document.querySelector('.store-slide-img.current')).animationName==='none'")
+    page.emulate_media(reduced_motion="no-preference")
+    page.evaluate("chooseSlide(0)")
+    print(f"PASS six full-cover hero categories, filter action and reduced motion {width}",flush=True)
     assert page.locator(".aq-reference-rail .aq-filters").count()==1
     cards=page.locator("#publicgrid .property")
     original=cards.count()
