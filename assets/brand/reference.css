@@ -29,14 +29,12 @@
 :root.aq-dark #app>nav.cw-nav{background:linear-gradient(145deg,#3a505b,#2b3e48 55%,#30474d)!important;border-color:#554639!important}
 #app>nav.cw-nav>.v3-brand{display:block;text-align:center;font-size:0;padding:0;min-height:100px;background:url("./logo-full.webp") center/contain no-repeat;border-radius:10px}
 #app .storefront main{max-width:1600px}
-.storefront .store-hero.hero{min-height:clamp(205px,19vw,285px);padding:clamp(14px,2vw,28px);border-radius:20px;isolation:isolate;border:1px solid #826345;background:linear-gradient(115deg,#1c242b,#111619)!important}
-.storefront .store-hero.hero::before{background:linear-gradient(270deg,#121719e8,#1217192b 70%,transparent)!important}
-.storefront .store-hero .store-slide-img{opacity:0!important}
-.storefront .store-hero .store-slide-img.current{opacity:.12!important}
-.storefront .store-hero .aq-store-model{width:50%;height:100%;inset:0 auto 0 0;object-fit:contain;mask-image:linear-gradient(90deg,#000 80%,transparent);filter:none}
-:root[dir=ltr] .storefront .store-hero .aq-store-model{inset:0 0 0 auto;mask-image:linear-gradient(270deg,#000 80%,transparent)}
-.storefront .store-hero-content{max-width:53%}
-.storefront .store-hero-content h1{font-size:clamp(25px,3vw,43px);line-height:1.32}
+.storefront .store-hero.hero{min-height:max(360px,calc(100svh - 110px));padding:clamp(18px,4vw,55px);border-radius:20px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;isolation:isolate;border:1px solid #826345;background:#13212b!important}
+.storefront .store-hero.hero::before{background:linear-gradient(0deg,#0c1823e8,transparent 76%)!important}
+.storefront .store-hero .store-slide-img{position:absolute!important;inset:0;width:100%;height:100%;object-fit:cover;opacity:0!important}
+.storefront .store-hero .store-slide-img.current{opacity:1!important}
+.storefront .store-hero .store-hero-content{max-width:100%;align-self:stretch}
+.storefront .store-hero-content h1{font-size:clamp(32px,5vw,65px);color:#fff}.storefront .store-controls{z-index:3;align-self:stretch;padding-bottom:20px}.storefront .store-controls .slide-dot{width:auto;min-height:44px;padding:6px 15px}
 .storefront .store-hero-content .store-eyebrow{background:transparent;color:#ffb45c;border-color:#e5933a77}
 .storefront .v3-store-filters{gap:10px;overflow-x:auto}
 .storefront .v3-store-filters button{display:flex;align-items:center;justify-content:space-between;gap:9px;min-width:116px;padding:5px 9px;border-radius:12px}
@@ -77,7 +75,7 @@
 @media(min-width:1250px){#main .v3-two:has(>.aq-role-ring){grid-template-columns:minmax(0,.9fr) minmax(0,1.5fr) minmax(0,1.05fr)}}
 @media(min-width:901px) and (max-width:1249px){#main .v3-two:has(>.aq-role-ring){grid-template-columns:repeat(2,minmax(0,1fr))}#main .v3-two:has(>.aq-role-ring)>:last-child{grid-column:1/-1}}
 @media(max-width:900px){#main .v3-two:has(>.aq-role-ring){grid-template-columns:1fr}#main .v3-title{padding-inline-end:18px;background-size:0!important;min-height:0}#app>.access,#app>.register-shell{grid-template-columns:minmax(0,1fr);grid-template-areas:"visual" "form";padding:12px;gap:10px}#app>.access .aq-auth-brand img,#app>.register-shell .aq-register-brand img{max-height:112px;width:auto}#app>.access .access-brand,#app>.register-shell .register-visual{padding:9px!important}}
-@media(max-width:700px){.storefront .store-hero .aq-store-model{width:100%;height:65%;inset:auto 0 0;opacity:.42;mask-image:linear-gradient(0deg,#000,transparent)}.storefront .store-hero-content{max-width:100%}.storefront .v3-store-filters button{min-width:106px}.storefront .aq-type-art{width:58px;height:38px}#app .aq-region-panel .store-cities{grid-template-columns:repeat(3,minmax(0,1fr))}}:root.aq-dark #app .darna-lockup>div{background:url("./logo-wordmark.webp") center/contain no-repeat;width:clamp(135px,13vw,196px);height:54px}
+@media(max-width:700px){.storefront .store-hero-content{max-width:100%}.storefront .v3-store-filters button{min-width:106px}.storefront .aq-type-art{width:58px;height:38px}#app .aq-region-panel .store-cities{grid-template-columns:repeat(3,minmax(0,1fr))}}:root.aq-dark #app .darna-lockup>div{background:url("./logo-wordmark.webp") center/contain no-repeat;width:clamp(135px,13vw,196px);height:54px}
 :root.aq-dark #app .darna-lockup>div strong,:root.aq-dark #app .darna-lockup>div small{color:transparent!important}
 :root:not(.aq-dark) #app .aq-auth-brand img,:root:not(.aq-dark) #app .aq-register-brand img{background:#20272d;padding:8px}
 #app .access-form .muted{margin-bottom:12px!important}
