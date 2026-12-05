@@ -221,7 +221,7 @@ function categoryArt(value){
 function referenceLayout(){
  const store=app.querySelector(".storefront"),list=store?.querySelector("#store-list"),filters=list?.querySelector(".aq-filters");
  if(filters&&!list.querySelector(".aq-reference-rail")){
-  const rail=document.createElement("aside");rail.className="aq-reference-rail";list.append(rail);rail.append(filters);
+  const rail=document.createElement("aside");rail.className="aq-reference-rail";list.append(rail);const fold=filters.closest('.cw-fold');rail.append(filters);fold?.remove();
   const title=document.createElement("h3");title.textContent="تصفية النتائج";filters.prepend(title);
   const region=document.createElement("section");region.className="aq-region-panel";
   const h=document.createElement("h3");h.textContent="أبرز المحافظات";region.append(h);
