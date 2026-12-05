@@ -229,8 +229,8 @@ function referenceLayout(){
   const cities=store.querySelector(".store-cities");if(cities)region.append(cities);rail.append(region);
  }
  const dashboard=app.querySelector(".v3-dashboard");if(!dashboard||dashboard.querySelector(".aq-role-ring"))return;
- const title=dashboard.querySelector(".v3-title"),quick=dashboard.querySelector(".v3-quick")?.closest(".v3-panel"),two=dashboard.querySelector(".v3-two");
- if(quick&&title){quick.classList.add("aq-reference-quick");title.after(quick)}
+ const title=dashboard.querySelector(".v3-title"),quick=dashboard.querySelector(".v3-quick")?.closest(".v3-panel"),two=dashboard.querySelector(".v3-two");const banner=dashboard.querySelector(".v7-role-banner");if(title&&banner){title.append(banner);banner.classList.add("aq-compact-role-banner")};const crumb=app.querySelector("#main>.cw-crumb"),prefs=app.querySelector("#main>.aq-preferences");if(crumb&&prefs)prefs.append(crumb);
+ if(quick&&title){quick.classList.add("aq-reference-quick");title.before(quick)}
  const r=current()?.role,arr=k=>Array.isArray(db[k])?db[k]:[],count=(data,test)=>data.filter(test).length;
  let heading="حالة العقارات",values=[];
  if(r==="manager"){const p=arr("properties");values=[["متاح",count(p,x=>x.status==="available")],["محجوز",count(p,x=>x.status==="reserved")],["مباع",count(p,x=>x.status==="sold")],["مؤجر",count(p,x=>x.status==="rented")],["مؤرشف",count(p,x=>x.status==="archived")]]}
