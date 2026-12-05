@@ -310,6 +310,12 @@ with sync_playwright() as p:
      page.evaluate("(k)=>go(k)",dest)
      assert page.evaluate("page")==dest, (role,dest)
      assert page.locator("#main").count()==1
+     if role=="admin" and dest=="schema":
+      nodes=page.locator("#main .diagram span")
+      assert nodes.count()==27
+      assert page.locator("#main .diagram .center").count()==5
+      assert nodes.evaluate_all("""els=>{function l(c){let a=c.match(/[\\d.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});return .2126*a[0]+.7152*a[1]+.0722*a[2]}return els.every(e=>{let s=getComputedStyle(e),x=l(s.color),y=l(s.backgroundColor);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)>=4.5&&s.backgroundColor===(e.classList.contains('center')?'rgb(240, 75, 20)':'rgb(39, 35, 39)')})}""")
+      print(f"PASS Admin schema: all 27 labels readable, orange fact tables and dark dimensions {width}",flush=True)
      if page.evaluate("cwRoleGroups(role).some(g=>g[2].includes(page)&&g[2].length>1)"):
       assert page.locator("#main > .v3-tabs button[aria-current=page]").count()==1
     if role in ["admin","manager"]:

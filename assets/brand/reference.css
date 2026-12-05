@@ -128,3 +128,7 @@
 .storefront #aq-compare-bar button:not(.secondary){background:#f04b14;color:#0d0f11;border-color:#f04b14}
 .storefront #aq-compare-bar button.secondary{background:#272327;color:#eef0f2;border-color:#71838b}
 .storefront #aq-compare-bar button:disabled{opacity:.6;cursor:not-allowed}
+
+/* Dark schema labels: dimensions and relationships stay dark; facts stay orange. */
+:root.aq-dark #main .diagram span{background:#272327;border-color:#81969b;color:#f4f8fa;font-weight:600}
+:root.aq-dark #main .diagram .center{background:#f04b14;border-color:#ff956f;color:#0d0f11}
