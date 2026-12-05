@@ -208,3 +208,30 @@
 
 #app>.aq-office-header>.profile{justify-content:flex-start}
 #app .storefront .cw-customer-profile .aq-customer-logout{display:block;width:100%;margin-top:12px;min-height:48px;padding:12px;font-size:16px}
+
+/* Structured export report: screen preview and full paginated print. */
+.aq-print.aq-export-report{max-width:none;width:100%;box-sizing:border-box;padding:16px;background:#fff!important;color:#17232e!important;overflow:visible}
+.aq-export-report .aq-export-meta{font-size:12px;margin:8px 0 14px;color:#384d59}
+.aq-export-report .aq-export-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0 18px}
+.aq-export-report .aq-export-summary>div{border:1px solid #cbd5dc;border-inline-start:4px solid #f04b14;padding:9px;border-radius:5px}
+.aq-export-report .aq-export-summary small,.aq-export-report .aq-export-summary strong{display:block;color:#17232e!important}
+.aq-export-report .aq-export-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11px;min-width:0!important;color:#17232e!important}
+.aq-export-report .aq-export-table th,.aq-export-report .aq-export-table td{display:table-cell!important;white-space:normal!important;overflow-wrap:anywhere;border:1px solid #cbd5dc;padding:7px 5px;background:#fff!important;color:#17232e!important}
+.aq-export-report .aq-export-table th{background:#263743!important;color:#fff!important;font-weight:700}
+.aq-export-report .aq-export-table tbody tr:nth-child(even) td{background:#f0f4f6!important}
+.aq-export-report .aq-export-table td[data-kind=money],.aq-export-report .aq-export-table td[data-kind=integer],.aq-export-report .aq-export-table td[data-kind=number],.aq-export-report .aq-export-table td[data-kind=date]{text-align:center;font-variant-numeric:tabular-nums}
+.aq-export-report .aq-export-table td::before{display:none!important}
+.aq-export-button{white-space:nowrap}
+@media screen and (max-width:700px){.aq-export-report .aq-export-table{font-size:9px}.aq-export-report .aq-export-table td,.aq-export-report .aq-export-table th{padding:4px 2px}}
+@page aq-export {size:A4 landscape;margin:12mm}
+@media print{
+ dialog[open]:has(.aq-export-report){position:static!important;inset:auto!important;transform:none!important;display:block!important;overflow:visible!important;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important}
+ .aq-print.aq-export-report{page:aq-export;padding:0!important;margin:0!important;font-size:10pt;overflow:visible!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .aq-export-report .aq-export-summary{grid-template-columns:repeat(3,1fr);break-inside:avoid}
+ .aq-export-report .aq-export-table{display:table!important;width:100%!important;table-layout:fixed;font-size:8pt}
+ .aq-export-report .aq-export-table thead{display:table-header-group!important}
+ .aq-export-report .aq-export-table tbody{display:table-row-group!important}
+ .aq-export-report .aq-export-table tr{display:table-row!important;break-inside:avoid;page-break-inside:avoid}
+ .aq-export-report .aq-export-table th{color:#fff!important;background:#263743!important}
+ .aq-export-report .aq-export-table td{color:#17232e!important;padding:4px 3px}
+}
