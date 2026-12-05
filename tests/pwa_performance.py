@@ -15,7 +15,7 @@ print(f"PERF app code uncompressed {total} bytes",flush=True)
 with sync_playwright() as p:
  browser=p.chromium.launch()
  for width,height in [(1440,900),(390,844)]:
-  context=browser.new_context(viewport={"width":width,"height":height},service_workers="allow")
+  context=browser.new_context(viewport={"width":width,"height":height},service_workers="allow",color_scheme="light")
   page=context.new_page()
   errors=[]
   page.on("pageerror",lambda e:errors.append(str(e)))
@@ -28,12 +28,14 @@ with sync_playwright() as p:
   assert ms<5000,("public shell budget",width,ms)
   print(f"PERF public shell {width}x{height}: {ms}ms",flush=True)
   page.wait_for_function("navigator.serviceWorker.controller!==null",timeout=30000)
-  cached=page.evaluate("""async()=>{const keys=await caches.keys();const k=keys.find(x=>x.startsWith('aqarak-pro-pages-v36:'));if(!k)return false;const c=await caches.open(k);return Boolean(await c.match('./assets/v7-experience.css')&&await c.match('./assets/v7-experience.js')&&await c.match('./index.html')&&await c.match('./assets/brand/login-scene.webp')&&await c.match('./assets/brand/logo-full.webp')&&await c.match('./assets/brand/reference.css?v=36')&&await c.match('./assets/logo-mark.svg'))}""")
+  cached=page.evaluate("""async()=>{const keys=await caches.keys();const k=keys.find(x=>x.startsWith('aqarak-pro-pages-v37:'));if(!k)return false;const c=await caches.open(k);return Boolean(await c.match('./assets/v7-experience.css')&&await c.match('./assets/v7-experience.js')&&await c.match('./index.html')&&await c.match('./assets/brand/login-scene.webp')&&await c.match('./assets/brand/logo-full.webp')&&await c.match('./assets/brand/reference.css?v=37')&&await c.match('./assets/logo-mark.svg'))}""")
   assert cached,"V7 core assets not cached"
   assert page.evaluate("db.accounts.length===0 && db.customers.length===0 && db.deals.length===0 && db.payments.length===0")
   context.set_offline(True)
   page.reload(wait_until="domcontentloaded")
   page.locator("#login").wait_for(timeout=15000)
+  assert page.evaluate("document.documentElement.classList.contains('aq-dark') && getComputedStyle(document.documentElement).colorScheme==='dark'")
+  assert page.locator("#aq-theme,.aq-theme-mode,.aq-theme-label").count()==0
   assert page.locator(".v7-install").count()==1
   assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth+2")
   assert not errors,errors

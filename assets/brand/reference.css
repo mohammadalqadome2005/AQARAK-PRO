@@ -1,3 +1,4 @@
+:root{color-scheme:dark}#aq-theme,.aq-theme-mode,.aq-theme-label{display:none!important}
 :root{--ref-edge:#aa8256;--ref-shadow:0 8px 24px #6f4e2620;--ref-panel:linear-gradient(145deg,#fffdf9,#f2e7d8);--ref-button:linear-gradient(180deg,#ffe0ad,#f3a342 55%,#bf640e)}
 :root.aq-dark{--ref-edge:#8a7770;--ref-shadow:0 12px 28px #101e2966;--ref-panel:linear-gradient(150deg,#4a606b 0%,#344854 38%,#2e414b 72%,#3d4c4c);--ref-button:linear-gradient(180deg,#ffc16a 0%,#ff860c 34%,#b84c02 68%,#f28819)}
 #app>.access,#app>.register-shell{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-areas:"visual form";direction:ltr;gap:clamp(12px,2vw,28px);padding:clamp(12px,2vw,28px);box-sizing:border-box;width:100%!important;max-width:none!important;margin:0!important}

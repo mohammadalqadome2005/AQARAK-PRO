@@ -49,7 +49,7 @@ screens.mkdir(exist_ok=True)
 with sync_playwright() as p:
  browser=p.chromium.launch()
  # Verify the unmodified public shell before injecting test fixtures.
- public_context=browser.new_context(service_workers="block",color_scheme="dark")
+ public_context=browser.new_context(service_workers="block",color_scheme="light")
  public_page=public_context.new_page()
  public_errors=[]
  public_page.on("pageerror",lambda e: public_errors.append(str(e)))
@@ -83,10 +83,14 @@ with sync_playwright() as p:
    assert page.locator(".v7-install").evaluate("(e)=>getComputedStyle(e).color===\'rgb(255, 255, 255)\' && getComputedStyle(e).backgroundColor===\'rgb(169, 45, 19)\' && e.getBoundingClientRect().height>=44")
    assert page.locator("#login-user").evaluate("(e)=>parseFloat(getComputedStyle(e).fontSize)>=16")
    assert page.locator(".aq-theme-mode,.aq-theme-label").count()==0
-   assert page.locator("#aq-theme").count()==1
-   assert page.evaluate("aqThemeMode()==='system'")
+   assert page.locator("#aq-theme").count()==0
+   assert page.evaluate("aqThemeMode()==='dark' && getComputedStyle(document.documentElement).colorScheme==='dark'")
+   page.evaluate("localStorage.setItem('aqarak-theme','light')")
+   page.reload(wait_until="domcontentloaded")
+   page.locator("#login").wait_for()
+   assert page.evaluate("document.documentElement.classList.contains('aq-dark') && aqThemeMode()==='dark'")
    page.emulate_media(color_scheme="light")
-   expect(page.locator("html")).not_to_have_class(re.compile(r"\baq-dark\b"))
+   expect(page.locator("html")).to_have_class(re.compile(r"\baq-dark\b"))
    page.emulate_media(color_scheme="dark")
    expect(page.locator("html")).to_have_class(re.compile(r"\baq-dark\b"))
    page.locator(".aq-lang-control").click()
@@ -316,7 +320,7 @@ with sync_playwright() as p:
    # Every role has the shared language/theme/assistant controls.
    assert page.locator(".aq-preferences").count()==1
    assert page.locator(".aq-theme-mode,.aq-theme-label").count()==0
-   assert page.locator("#aq-theme").count()==1
+   assert page.locator("#aq-theme").count()==0
    assert page.locator(".aq-open-assistant").is_visible()
    page.locator(".aq-open-assistant").click()
    expect(page.locator("#aq-assistant-dialog")).to_be_visible()
@@ -338,22 +342,18 @@ with sync_playwright() as p:
    page.locator(".aq-lang-control").click()
    expect(page.locator("html")).to_have_attribute("dir","rtl")
    print(f"PASS bilingual preferences and scoped assistant {role} {width}",flush=True)
-   # Compare computed typography across both themes, using the actual theme switch.
+   # Fixed dark design must ignore both OS appearance and stale light preferences.
    selectors = [".v3-dashboard h1",".v3-metric strong",".v3-metric .v3-muted",".cw-nav .cw-link"] if role!="customer" else [".v7-customer-overview h2",".v7-customer-card strong","#publicgrid .property h2","#publicgrid .property .price"]
-   snapshot = """sels=>sels.map(s=>{const e=document.querySelector(s);if(!e)return null;const c=getComputedStyle(e);return [c.fontFamily,c.fontSize,c.fontWeight,c.lineHeight,c.letterSpacing]})"""
-   assert page.evaluate("document.documentElement.classList.contains('aq-dark')")
+   snapshot = """sels=>sels.map(s=>{const e=document.querySelector(s);if(!e)return null;const c=getComputedStyle(e);return [c.fontFamily,c.fontSize,c.fontWeight,c.lineHeight,c.letterSpacing,c.color,c.backgroundColor]})"""
    before=page.evaluate(snapshot,selectors)
-   page.locator("#aq-theme").click()
-   assert not page.evaluate("document.documentElement.classList.contains('aq-dark')")
-   assert page.evaluate(snapshot,selectors)==before,(role,width,"theme typography changed")
-   assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--v3-text').trim()==='#20252b'")
-   if role!="customer":
-    assert page.locator(".v3-metric").first.evaluate("(e)=>getComputedStyle(e).backgroundColor==='rgb(255, 255, 255)'")
-   assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2"),(role,width,"day mode overflow")
-   page.evaluate("aqTheme()")
-   assert page.evaluate(snapshot,selectors)==before
+   for scheme in ["light","dark","light"]:
+    page.emulate_media(color_scheme=scheme)
+    assert page.evaluate("document.documentElement.classList.contains('aq-dark') && getComputedStyle(document.documentElement).colorScheme==='dark' && aqThemeMode()==='dark'")
+    assert page.locator("#aq-theme,.aq-theme-mode,.aq-theme-label").count()==0
+    assert page.evaluate(snapshot,selectors)==before,(role,width,"appearance changed")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
    page.screenshot(path=str(screens/f"{role}-dark-{width}.png"),animations="disabled")
-   print(f"PASS typography stable in light/dark {role} {width}",flush=True)
+   print(f"PASS locked dark appearance regardless of device settings {role} {width}",flush=True)
    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2"),f"Horizontal overflow {role} {width}"
    assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--v3-surface').trim()==='#344854'")
    assert not errors,(role,width,errors)

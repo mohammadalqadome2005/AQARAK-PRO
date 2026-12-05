@@ -53,18 +53,22 @@ jobs:
           with sync_playwright() as p:
               browser=p.chromium.launch()
               for width,height in [(1730,823),(1440,900),(1155,615),(390,844),(360,800)]:
-                  context=browser.new_context(viewport={"width":width,"height":height},service_workers="block")
+                  context=browser.new_context(viewport={"width":width,"height":height},service_workers="block",color_scheme="light")
                   page=context.new_page()
                   errors=[]
                   page.on("pageerror",lambda e:errors.append(type(e).__name__))
                   response=page.goto(url+"?check="+str(time.time_ns()),wait_until="domcontentloaded")
                   assert response.ok
                   page.locator("#login").wait_for(timeout=30000)
+                  assert page.evaluate("document.documentElement.classList.contains('aq-dark') && getComputedStyle(document.documentElement).colorScheme==='dark'")
+                  assert page.locator("#aq-theme,.aq-theme-mode,.aq-theme-label").count()==0
                   page.wait_for_function("db.properties.length>0",timeout=30000)
                   assert page.evaluate("db.accounts.length===0 && db.customers.length===0 && db.owners.length===0 && db.deals.length===0 && db.payments.length===0")
                   assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth+2")
                   page.locator(".access-form button[onclick='registerView()']").click()
                   page.locator("#signup-email").wait_for()
+                  assert page.evaluate("document.documentElement.classList.contains('aq-dark')")
+                  assert page.locator("#aq-theme").count()==0
                   assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth+2")
                   page.locator(".register-card button[onclick='login()']").click()
                   page.locator(".browse").click()
@@ -91,7 +95,8 @@ jobs:
                   page.emulate_media(color_scheme="dark")
                   page.wait_for_function("document.documentElement.classList.contains('aq-dark')")
                   page.emulate_media(color_scheme="light")
-                  page.wait_for_function("!document.documentElement.classList.contains('aq-dark')")
+                  page.wait_for_function("document.documentElement.classList.contains('aq-dark') && getComputedStyle(document.documentElement).colorScheme==='dark'")
+                  assert page.locator("#aq-theme,.aq-theme-mode,.aq-theme-label").count()==0
                   assert page.locator(".store-slide-img").count()==6
                   assert page.locator(".store-controls button").count()==0
                   assert page.evaluate("storeSlides[0].image.includes('1600596542815-ffad4c1539a9')")
@@ -103,7 +108,7 @@ jobs:
                       assert page.locator(".store-description").inner_text()==page.evaluate("storeSlides[storeIndex].desc")
                       page.wait_for_function("document.querySelector('.store-slide-img.current').complete && document.querySelector('.store-slide-img.current').naturalWidth>0")
                   print(f"PASS full-screen rotating six-category hero {width}x{height}",flush=True)
-                  print(f"PASS real catalog language, original filter values, system theme and 3D illustration {width}x{height}",flush=True)
+                  print(f"PASS real catalog language, original filter values, fixed dark appearance and property cover {width}x{height}",flush=True)
                   header=page.locator(".store-header")
                   assert header.locator(".v3-status").count()==0
                   assert header.locator(".store-header-actions .store-access-button").is_visible()
