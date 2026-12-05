@@ -43,7 +43,7 @@ _testLogin(r){signed=true;const a=db.accounts.find(x=>x.role===r&&x.active);if(!
 def assert_header_layout(header):
  # Shared dark surface, no abrupt image edge, and no overlapping visible groups.
  assert header.evaluate("""h=>{const s=getComputedStyle(h),b=h.getBoundingClientRect(),groups=[...h.children].filter(e=>e.getClientRects().length&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0);const boxes=groups.map(e=>e.getBoundingClientRect());return !s.backgroundImage.includes('url(')&&s.borderBottomColor==='rgb(240, 75, 20)'&&boxes.every((r,i)=>r.left>=b.left-1&&r.right<=b.right+1&&boxes.every((q,j)=>i===j||r.right<=q.left+1||q.right<=r.left+1||r.bottom<=q.top+1||q.bottom<=r.top+1))}""")
- assert header.locator("button").evaluate_all("""els=>els.filter(e=>e.getClientRects().length).every(e=>e.getBoundingClientRect().height>=44&&getComputedStyle(e).color==='rgb(245, 247, 248)')""")
+ assert header.locator("button").evaluate_all("""els=>els.filter(e=>e.getClientRects().length).every(e=>e.getBoundingClientRect().height>=44&&(e.matches('.aq-office-logout,.aq-store-logout')?(getComputedStyle(e).color==='rgb(13, 15, 17)'&&getComputedStyle(e).backgroundColor==='rgb(240, 75, 20)'):getComputedStyle(e).color==='rgb(245, 247, 248)'))""")
  
 def assert_store_header(page):
  header=page.locator(".store-header")
@@ -206,6 +206,7 @@ with sync_playwright() as p:
     page.locator(".v3-store-filters").wait_for()
     page.locator(".cw-customer-nav").wait_for()
     assert_store_header(page)
+    assert page.locator(".store-header .aq-store-logout").is_visible()
     assert page.locator(".v3-store-filters").count()==1
     assert page.locator(".store-slide-img").count()==6
     assert page.locator(".store-controls button").count()==0
@@ -313,6 +314,10 @@ with sync_playwright() as p:
     if width<=850:
      page.locator(".mobilebar button").last.click()
      assert page.locator(".cw-nav").is_visible()
+    exit_button=page.locator(".cw-nav > .aq-menu-logout")
+    assert exit_button.is_visible()
+    assert exit_button.evaluate("""e=>{const s=getComputedStyle(e);return e===e.parentElement.lastElementChild&&s.backgroundColor==='rgb(240, 75, 20)'&&s.color==='rgb(13, 15, 17)'&&e.getBoundingClientRect().height>=44}""")
+    print(f"PASS orange logout in main menu {role} {width}",flush=True)
     for dest in page.evaluate("rolePages[role]"):
      page.evaluate("(k)=>go(k)",dest)
      assert page.evaluate("page")==dest, (role,dest)
