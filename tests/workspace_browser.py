@@ -213,6 +213,9 @@ with sync_playwright() as p:
     page.wait_for_function("""()=>{const bar=document.querySelector('#aq-compare-bar'),head=document.querySelector('.store-results'),card=document.querySelector('#publicgrid .property');return bar&&head&&card&&bar.parentElement===head&&bar.getBoundingClientRect().bottom<=card.getBoundingClientRect().top+2&&getComputedStyle(bar).backgroundColor==='rgb(39, 35, 39)'&&getComputedStyle(bar.querySelector('button:not(.secondary)')).backgroundColor==='rgb(240, 75, 20)'&&bar.querySelector('button:not(.secondary)').disabled}""")
     assert page.locator("#aq-compare-bar").count()==1
     print(f"PASS comparison above catalog with original orange and dark colors {width}",flush=True)
+    assert page.evaluate("""()=>{const rows=db.properties.filter(p=>p.status==='available'),a=rows.map(p=>aqPropertyArt(p));return a.length>20&&new Set(a).size===a.length&&rows.every((p,i)=>aqPropertyArt(p)===a[i])}""")
+    assert cards.locator(".photo img").evaluate_all("(els)=>new Set(els.map(e=>e.src)).size===els.length")
+    print(f"PASS distinct stable cover images for each listing {width}",flush=True)
     original=cards.count()
     assert original>=4
     assert cards.evaluate_all("(els)=>new Set(els.map(e=>e.querySelector('button[id^=request-]').id)).size===els.length")
