@@ -106,7 +106,7 @@ function searchBox(h){
 }
 function status(){
  const source=document.getElementById('aq-cloud-status'),h=app.querySelector(':scope>header,.store-header');
- if(!source||!h)return;let node=h.querySelector('.v3-status');if(!node){node=el('span','v3-status');node.setAttribute('role','status');h.append(node)}
+ if(!source||!h)return;if(h.classList.contains('store-header')){h.querySelector('.v3-status')?.remove();return;}let node=h.querySelector('.v3-status');if(!node){node=el('span','v3-status');node.setAttribute('role','status');h.append(node)}
  const kind=source.dataset.v3Kind||'';node.textContent=kind==='synced'?'متزامن سحابيًا':kind==='pending'?'جارٍ المزامنة':kind==='error'||kind==='conflict'?'تحتاج المزامنة متابعة':'';node.title=source.textContent;node.hidden=!node.textContent;
 }
 function tabs(m,r){

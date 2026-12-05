@@ -87,3 +87,25 @@ html,body,button,input,select,textarea,dialog{font-family:var(--v7-font)}
 #app>.access .access-foot .v7-install{width:100%}
 @media(max-width:700px){#app .v7-install{min-height:44px;font-size:13px!important}}
 @media print{#app .v7-install{display:none!important}}
+
+/* Centered storefront identity; keep actions together without changing their behavior. */
+#app .storefront .store-header{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"actions brand tools";direction:ltr;align-items:center;justify-items:center;gap:12px;padding:16px clamp(16px,4vw,72px);min-height:116px}
+#app .storefront .store-header>.darna-lockup{grid-area:brand;direction:rtl;justify-content:center;gap:15px;text-align:center;min-width:0}
+#app .storefront .store-header>.darna-lockup img{width:82px;height:82px;object-fit:contain;flex:none}
+#app .storefront .store-header>.darna-lockup strong{font-size:clamp(30px,3vw,46px);line-height:1.12;font-weight:900;display:inline-block;color:#eef0f2}
+#app .storefront .store-header>.darna-lockup small{display:inline-block;font-size:12px;letter-spacing:2.2px;white-space:nowrap;color:#eef0f2}
+#app .storefront .store-header-actions{grid-area:actions;justify-self:start;display:flex;align-items:center;gap:10px;direction:rtl;flex-wrap:wrap;min-width:0}
+#app .storefront .store-header-actions button{position:static;min-height:44px;margin:0;white-space:nowrap}
+#app .storefront .store-header>.cw-top-tools{grid-area:tools;justify-self:end;direction:rtl}
+#app .storefront .store-header .v3-status{display:none!important}
+@media(max-width:700px){
+ #app .storefront .store-header{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"brand brand" "actions tools";min-height:0;gap:8px 10px;padding:10px 12px}
+ #app .storefront .store-header>.darna-lockup{gap:9px}
+ #app .storefront .store-header>.darna-lockup img{width:60px;height:60px}
+ #app .storefront .store-header>.darna-lockup strong{font-size:34px}
+ #app .storefront .store-header>.darna-lockup small{font-size:10px;letter-spacing:1.5px}
+ #app .storefront .store-header-actions{gap:6px;flex-wrap:nowrap}
+ #app .storefront .store-header-actions button{padding:8px 10px;font-size:12px!important}
+ #app .storefront .store-header:not(:has(>.cw-top-tools)){grid-template-areas:"brand brand" "actions actions"}
+ #app .storefront .store-header:not(:has(>.cw-top-tools)) .store-header-actions{justify-self:center}
+}
