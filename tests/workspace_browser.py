@@ -4,21 +4,15 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 import threading, json, re, time
 from playwright.sync_api import sync_playwright, expect
 ROOT=Path(__file__).resolve().parents[1]
-# Verify collected image assets without exposing private catalog data.
-import hashlib
+# Verify the six visually reviewed local backup photos and their attribution.
 photo_index=json.loads((ROOT/"assets/property-photo-index.js").read_text().strip().removeprefix("window.aqPhotoIndex=").removesuffix(";"))
-assert photo_index, "Missing collected property images"
-photo_hashes=set()
-for pid, photo in photo_index.items():
-    assert pid.isdigit()
-    assert photo["file"]==f"assets/property-photos/{pid}.webp"
+for kind,pid in {"شقة":"111","فيلا":"373","منزل":"30","أرض":"133","مكتب":"45","محل":"183"}.items():
+    photo=photo_index[pid]
+    assert photo["type"]==kind
     image=(ROOT/photo["file"]).read_bytes()
     assert image[:4]==b"RIFF" and image[8:12]==b"WEBP"
-    digest=hashlib.sha256(image).hexdigest()
-    assert digest not in photo_hashes, "Duplicate property photo"
-    photo_hashes.add(digest)
     assert photo["url"].startswith("https://commons.wikimedia.org/") and photo["credit"]
-print(f"PASS {len(photo_hashes)} unique local property photographs",flush=True)
+print("PASS six curated local backup photographs and credits",flush=True)
 
 import os
 os.chdir(ROOT)
@@ -242,9 +236,11 @@ with sync_playwright() as p:
     page.wait_for_function("""()=>{const bar=document.querySelector('#aq-compare-bar'),head=document.querySelector('.store-results'),card=document.querySelector('#publicgrid .property');return bar&&head&&card&&bar.parentElement===head&&bar.getBoundingClientRect().bottom<=card.getBoundingClientRect().top+2&&getComputedStyle(bar).backgroundColor==='rgb(39, 35, 39)'&&getComputedStyle(bar.querySelector('button:not(.secondary)')).backgroundColor==='rgb(240, 75, 20)'&&bar.querySelector('button:not(.secondary)').disabled}""")
     assert page.locator("#aq-compare-bar").count()==1
     print(f"PASS comparison above catalog with original orange and dark colors {width}",flush=True)
-    assert page.evaluate("""()=>{const rows=db.properties.filter(p=>p.status==='available'),a=rows.map(p=>aqPropertyArt(p));return a.length>20&&new Set(a).size===a.length&&rows.every((p,i)=>aqPropertyArt(p)===a[i])}""")
-    assert cards.locator(".photo img").evaluate_all("(els)=>new Set(els.map(e=>e.src)).size===els.length")
-    print(f"PASS distinct stable cover images for each listing {width}",flush=True)
+    assert page.evaluate("""()=>{const expected={'شقة':['1600210492486-724fe5c67fb0','1600607687939-ce8a6c25118c','1600566753086-00f18fb6b3ea'],'فيلا':['1600596542815-ffad4c1539a9','1564013799919-ab600027ffc6'],'منزل':['1570129477492-45c003edd2be','1600585154340-be6161a56a0c'],'أرض':['1500382017468-9049fed747ef'],'مكتب':['1497366754035-f200968a6e72'],'محل':['1441986300917-64674bd600d8']};return db.properties.every(p=>{const c=aqCategoryPhoto(p),ids=expected[p.type]||expected['منزل'];return c.source.includes(ids[Math.abs(Number(p.id)||0)%ids.length])&&c.backup.type===c.kind&&c.backup.file.endsWith('.webp')})}""")
+    cards.locator(".photo img").evaluate_all("(els)=>els.forEach(e=>e.loading='eager')")
+    page.wait_for_function("""()=>[...document.querySelectorAll('#publicgrid .photo img')].every(e=>e.complete&&e.naturalWidth>0&&!e.src.startsWith('data:image/svg'))""")
+    assert cards.locator(".photo img").evaluate_all("""els=>els.every(e=>e.src.startsWith('data:image/')||e.src.endsWith(e.dataset.backup))""")
+    print(f"PASS restored type-matched photographs and real local backups {width}",flush=True)
     original=cards.count()
     assert original>=4
     assert cards.evaluate_all("(els)=>new Set(els.map(e=>e.querySelector('button[id^=request-]').id)).size===els.length")
