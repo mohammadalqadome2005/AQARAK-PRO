@@ -44,7 +44,7 @@ const AqarakCloud = (() => {
  }finally{signingIn=false}
  }
  function changed(){
- if(!session||revision<0||signingOut)return;
+ if(!session||revision<0)return;
  const next=payload(readDb()), signature=canon(next);
  if(conflict){queued={next,signature};status("conflict","تعارض: نزّل نسخة التعديلات ثم أعد تحميل بيانات الخادم.");return;}
  if(signature===baseline&&!running){queued=null;return;}
@@ -93,6 +93,7 @@ const AqarakCloud = (() => {
  await flush();
  // Revoke this session only; other devices must remain signed in.
  const old=session;let access=old?.access_token;if(old){try{access=await fresh()}catch{}}
+ await flush();
  sessionEpoch++;setSession(null);revision=-1;baseline="";queued=null;conflict=false;
  if(access){try{await request("/auth/v1/logout?scope=local",{body:{},access})}catch{}}
  }finally{signingOut=false}
