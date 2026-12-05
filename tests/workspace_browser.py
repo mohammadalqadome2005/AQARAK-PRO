@@ -4,6 +4,22 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 import threading, json, re, time
 from playwright.sync_api import sync_playwright, expect
 ROOT=Path(__file__).resolve().parents[1]
+# Verify collected image assets without exposing private catalog data.
+import hashlib
+photo_index=json.loads((ROOT/"assets/property-photo-index.js").read_text().strip().removeprefix("window.aqPhotoIndex=").removesuffix(";"))
+assert photo_index, "Missing collected property images"
+photo_hashes=set()
+for pid, photo in photo_index.items():
+    assert pid.isdigit()
+    assert photo["file"]==f"assets/property-photos/{pid}.webp"
+    image=(ROOT/photo["file"]).read_bytes()
+    assert image[:4]==b"RIFF" and image[8:12]==b"WEBP"
+    digest=hashlib.sha256(image).hexdigest()
+    assert digest not in photo_hashes, "Duplicate property photo"
+    photo_hashes.add(digest)
+    assert photo["url"].startswith("https://commons.wikimedia.org/") and photo["credit"]
+print(f"PASS {len(photo_hashes)} unique local property photographs",flush=True)
+
 import os
 os.chdir(ROOT)
 server=ThreadingHTTPServer(("127.0.0.1",0),SimpleHTTPRequestHandler)
@@ -213,6 +229,9 @@ with sync_playwright() as p:
     page.wait_for_function("""()=>{const bar=document.querySelector('#aq-compare-bar'),head=document.querySelector('.store-results'),card=document.querySelector('#publicgrid .property');return bar&&head&&card&&bar.parentElement===head&&bar.getBoundingClientRect().bottom<=card.getBoundingClientRect().top+2&&getComputedStyle(bar).backgroundColor==='rgb(39, 35, 39)'&&getComputedStyle(bar.querySelector('button:not(.secondary)')).backgroundColor==='rgb(240, 75, 20)'&&bar.querySelector('button:not(.secondary)').disabled}""")
     assert page.locator("#aq-compare-bar").count()==1
     print(f"PASS comparison above catalog with original orange and dark colors {width}",flush=True)
+    assert page.evaluate("""()=>{const rows=db.properties.filter(p=>p.status==='available'),a=rows.map(p=>aqPropertyArt(p));return a.length>20&&new Set(a).size===a.length&&rows.every((p,i)=>aqPropertyArt(p)===a[i])}""")
+    assert cards.locator(".photo img").evaluate_all("(els)=>new Set(els.map(e=>e.src)).size===els.length")
+    print(f"PASS distinct stable cover images for each listing {width}",flush=True)
     original=cards.count()
     assert original>=4
     assert cards.evaluate_all("(els)=>new Set(els.map(e=>e.querySelector('button[id^=request-]').id)).size===els.length")

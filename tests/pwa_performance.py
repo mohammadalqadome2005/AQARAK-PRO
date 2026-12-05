@@ -8,9 +8,9 @@ os.chdir(root)
 server=ThreadingHTTPServer(("127.0.0.1",0),SimpleHTTPRequestHandler)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 url=f"http://127.0.0.1:{server.server_port}/"
-files=["index.html","assets/premium-v3.css","assets/premium-v3.js","assets/v7-experience.css","assets/v7-experience.js","assets/brand/reference.css","aqarak-cloud.js"]
+files=["index.html","assets/premium-v3.css","assets/premium-v3.js","assets/v7-experience.css","assets/v7-experience.js","assets/brand/reference.css","aqarak-cloud.js","assets/property-photos.js"]
 total=sum((root/name).stat().st_size for name in files)
-assert total<400*1024,("uncompressed app code budget",total)
+assert total<405*1024,("uncompressed app code budget",total)
 print(f"PERF app code uncompressed {total} bytes",flush=True)
 with sync_playwright() as p:
  browser=p.chromium.launch()
@@ -28,7 +28,7 @@ with sync_playwright() as p:
   assert ms<5000,("public shell budget",width,ms)
   print(f"PERF public shell {width}x{height}: {ms}ms",flush=True)
   page.wait_for_function("navigator.serviceWorker.controller!==null",timeout=30000)
-  cached=page.evaluate("""async()=>{const keys=await caches.keys();const k=keys.find(x=>x.startsWith('aqarak-pro-pages-v41:'));if(!k)return false;const c=await caches.open(k);return Boolean(await c.match('./assets/v7-experience.css')&&await c.match('./assets/v7-experience.js')&&await c.match('./index.html')&&await c.match('./assets/brand/login-scene.webp')&&await c.match('./assets/brand/logo-full.webp')&&await c.match('./assets/brand/reference.css?v=41')&&await c.match('./assets/logo-mark.svg'))}""")
+  cached=page.evaluate("""async()=>{const keys=await caches.keys();const k=keys.find(x=>x.startsWith('aqarak-pro-pages-v42:'));if(!k)return false;const c=await caches.open(k);return Boolean(await c.match('./assets/v7-experience.css')&&await c.match('./assets/v7-experience.js')&&await c.match('./index.html')&&await c.match('./assets/brand/login-scene.webp')&&await c.match('./assets/brand/logo-full.webp')&&await c.match('./assets/brand/reference.css?v=42')&&await c.match('./assets/logo-mark.svg'))}""")
   assert cached,"V7 core assets not cached"
   assert page.evaluate("db.accounts.length===0 && db.customers.length===0 && db.deals.length===0 && db.payments.length===0")
   context.set_offline(True)

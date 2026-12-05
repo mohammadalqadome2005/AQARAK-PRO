@@ -1,0 +1,25 @@
+name: Collect distinct licensed property photographs
+on:
+  push:
+    branches: [fix/distinct-property-photos-20261206]
+    paths: ['scripts/collect_property_photos.py', '.github/workflows/collect-property-photos.yml']
+permissions:
+  contents: write
+jobs:
+  collect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests pillow
+      - run: python scripts/collect_property_photos.py
+      - name: Commit public illustrative assets to the review branch only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/property-photos assets/property-photo-index.js
+          git commit -m "Add distinct licensed illustrative property photographs"
+          git push origin HEAD:fix/distinct-property-photos-20261206
