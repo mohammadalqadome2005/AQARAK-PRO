@@ -235,3 +235,5 @@
  .aq-export-report .aq-export-table th{color:#fff!important;background:#263743!important}
  .aq-export-report .aq-export-table td{color:#17232e!important;padding:4px 3px}
 }
+
+@media print{html:has(dialog[open] .aq-export-report),body:has(dialog[open] .aq-export-report){height:auto!important;min-height:0!important;overflow:visible!important}}
