@@ -65,6 +65,77 @@ def assert_clean_branding(page):
  for label in ["Premium Workspace", "AQARAK PRO V7", "AQARAK PRO · V7", "GitHub Pages", "نسخة عرض · بيانات غير حقيقية", "بيانات النسخة التجريبية"]:
   assert page.get_by_text(label,exact=False).count()==0, label
 
+
+def assert_export_formats(page, role):
+ import csv, io, zipfile, xml.etree.ElementTree as ET
+ ns={"s":"http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+ kinds=["finance","report","properties"] if role=="manager" else ["finance"]
+ for kind in kinds:
+  dest={"finance":"finance","report":"analytics","properties":"home"}[kind]
+  page.evaluate("(dest)=>go(dest)",dest)
+  page.wait_for_function("(k)=>document.querySelectorAll('[data-export-kind='+k+']').length===3",arg=kind)
+  d=page.evaluate("(k)=>aqExportData(k)",kind)
+  expected=page.evaluate("""k=>k==='finance'?db.payments.length+db.payouts.length+db.expenses.length:k==='report'?aqReportDeals().length:jordanRows().length""",kind)
+  assert d["lang"]=="ar" and len(d["rows"])==expected
+  assert d["columns"] and d["summary"]
+  if kind=="finance":
+   assert len(d["columns"])==9
+   assert d["summary"][-1][1]==round(sum(float(r[8] or 0) for r in d["rows"]),2)
+   assert d["rows"]==sorted(d["rows"],key=lambda r:r[0],reverse=True)
+  for fmt in ["csv","xlsx"]:
+   with page.expect_download() as event:
+    page.evaluate("([k,f])=>aqExport(k,f)",[kind,fmt])
+   download=event.value
+   assert download.suggested_filename.endswith("."+fmt)
+   raw=Path(download.path()).read_bytes()
+   if fmt=="csv":
+    assert raw.startswith(b"\xef\xbb\xbf") and b"\r\n" in raw
+    rows=list(csv.reader(io.StringIO(raw.decode("utf-8-sig"),newline="")))
+    assert rows[0]==[c["label"] for c in d["columns"]]
+    assert len(rows)==expected+1 and all(len(r)==len(d["columns"]) for r in rows)
+    if kind=="finance" and d["rows"]:
+     assert float(rows[1][8])==d["rows"][0][8]
+   else:
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+     assert z.testzip() is None
+     for name in z.namelist():
+      ET.fromstring(z.read(name))
+     wb=ET.fromstring(z.read("xl/workbook.xml"))
+     assert [e.attrib["name"] for e in wb.findall("s:sheets/s:sheet",ns)]==["الملخص","التفاصيل"]
+     sh=ET.fromstring(z.read("xl/worksheets/sheet2.xml"))
+     assert sh.find("s:sheetViews/s:sheetView",ns).attrib["rightToLeft"]=="1"
+     assert sh.find("s:sheetViews/s:sheetView/s:pane",ns).attrib["state"]=="frozen"
+     assert sh.find("s:autoFilter",ns) is not None
+     records=sh.findall("s:sheetData/s:row",ns)
+     assert len(records)==expected+1
+     assert [e.text for e in records[0].findall("s:c/s:is/s:t",ns)]==[c["label"] for c in d["columns"]]
+     if kind=="finance" and d["rows"]:
+      assert float(records[1].find("s:c[@r='I2']/s:v",ns).text)==d["rows"][0][8]
+      assert records[1].find("s:c[@r='A2']/s:v",ns) is not None
+  page.evaluate("(k)=>aqExport(k,'pdf')",kind)
+  report=page.locator(".aq-export-report")
+  assert report.is_visible()
+  assert report.locator("thead th").count()==len(d["columns"])
+  assert report.locator("tbody tr").count()==max(1,expected)
+  pdf=page.pdf(prefer_css_page_size=True,print_background=True)
+  assert pdf.startswith(b"%PDF-") and len(pdf)>3000
+  if expected>80:
+   assert len(re.findall(rb"/Type\s*/Page\b",pdf))>1,"Long report PDF lost pagination"
+  page.locator("#modal").evaluate("e=>e.close()")
+  print(f"PASS {role} {kind} CSV, real XLSX and paginated PDF ({expected} rows)",flush=True)
+ if role=="manager":
+  page.evaluate("go('finance')")
+  first=page.evaluate("db.payments[0]?.date?.slice(0,7)||'2000-01'")
+  page.locator("#aq-fin-month").fill(first)
+  assert page.evaluate("(m)=>aqExportData('finance').rows.every(r=>r[0].startsWith(m))",first)
+  assert page.evaluate("""()=>aqExportCSV({columns:[{label:'X'}],rows:[['=1+1'],[-12.5],['a,"b"']]}).includes("'\u003d1+1")""")
+  page.evaluate("go('home')")
+  page.locator(".aq-lang-control").click()
+  expect(page.locator("html")).to_have_attribute("dir","ltr")
+  assert page.evaluate("aqExportData('properties').columns[0].label")== "Property ID"
+  page.locator(".aq-lang-control").click()
+  expect(page.locator("html")).to_have_attribute("dir","rtl")
+
 screens=ROOT/"visual-checks"
 screens.mkdir(exist_ok=True)
 with sync_playwright() as p:
@@ -460,6 +531,10 @@ with sync_playwright() as p:
    print(f"PASS locked dark appearance regardless of device settings {role} {width}",flush=True)
    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2"),f"Horizontal overflow {role} {width}"
    assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--v3-surface').trim()==='#344854'")
+   if width==1440 and role in ["manager","accountant"]:
+    assert_export_formats(page,role)
+   elif width==1440:
+    assert page.evaluate("""()=>{try{aqExportData('finance');return false}catch{return true}}""")
    assert not errors,(role,width,errors)
    print(f"PASS {role} {width}x{height}",flush=True)
    context.close()
