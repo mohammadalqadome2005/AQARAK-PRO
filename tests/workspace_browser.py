@@ -40,8 +40,14 @@ isSignedIn:()=>signed,hasPending:()=>false,changed:()=>{},flush:async()=>{},pull
 logout:async()=>{},pending:()=>null,
 _testLogin(r){signed=true;const a=db.accounts.find(x=>x.role===r&&x.active);if(!a)throw Error('missing demo account');db=structuredClone(aqInitial);db._scope=r;db._nextIds=Object.fromEntries(Object.entries(db).filter(([k,v])=>Array.isArray(v)).map(([k,v])=>[k,Math.max(0,...v.map(x=>Number(x.id)||0))]));db.accounts=db.accounts.map(({password,...x})=>x);if(r==='employee'){db.accounts=db.accounts.filter(x=>x.id===a.id);db.deals=db.deals.filter(x=>x.employee_id===a.id);db.payments=db.payments.filter(x=>db.deals.some(d=>d.id===x.deal_id));db.payouts=db.payouts.filter(x=>x.employee_id===a.id);db.expenses=[];db.goals=[];db.audit=[]}if(r==='admin'){db._integrity=[];db.properties=db.properties.map(({owner,owner_id,office_id,...x})=>x);for(const k of ['owners','customers','deals','payments','payouts','expenses','appointments','requests','crm','documents','goals','campaigns','history','favorites','notices'])db[k]=[]}if(r==='accountant'){db.properties=db.properties.filter(x=>db.deals.some(d=>d.property_id===x.id));db.customers=db.customers.filter(x=>db.deals.some(d=>d.customer_id===x.id));db.owners=db.owners.filter(x=>db.properties.some(p=>p.owner_id===x.id)).map(({phone,...x})=>x);db.accounts=db.accounts.filter(x=>x.id===a.id||['employee','manager'].includes(x.role));for(const k of ['appointments','requests','crm','documents','goals','campaigns','history','favorites','notices','audit'])db[k]=[]}if(r==='customer'){db.accounts=db.accounts.filter(x=>x.id===a.id);db.customers=db.customers.filter(x=>x.account===a.username);db.deals=db.deals.filter(x=>db.customers.some(c=>c.id===x.customer_id));db.payments=db.payments.filter(x=>db.deals.some(d=>d.id===x.deal_id));db.properties=db.properties.filter(x=>x.status==='available'||db.deals.some(d=>d.property_id===x.id)).map(({owner,owner_id,office_id,...x})=>x);for(const k of ['owners','payouts','expenses','appointments','crm','documents','goals','campaigns','history','notices','audit'])db[k]=[];db.requests=db.requests.filter(x=>x.username===a.username);db.favorites=db.favorites.filter(x=>x.username===a.username)}refreshRelations();etl();token=a.username;role=r;page='home';return load()}
 }}}"""
+def assert_header_layout(header):
+ # Shared dark surface, no abrupt image edge, and no overlapping visible groups.
+ assert header.evaluate("""h=>{const s=getComputedStyle(h),b=h.getBoundingClientRect(),groups=[...h.children].filter(e=>e.getClientRects().length&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0);const boxes=groups.map(e=>e.getBoundingClientRect());return !s.backgroundImage.includes('url(')&&s.borderBottomColor==='rgb(240, 75, 20)'&&boxes.every((r,i)=>r.left>=b.left-1&&r.right<=b.right+1&&boxes.every((q,j)=>i===j||r.right<=q.left+1||q.right<=r.left+1||r.bottom<=q.top+1||q.bottom<=r.top+1))}""")
+ assert header.locator("button").evaluate_all("""els=>els.filter(e=>e.getClientRects().length).every(e=>e.getBoundingClientRect().height>=44&&getComputedStyle(e).color==='rgb(245, 247, 248)')""")
+ 
 def assert_store_header(page):
  header=page.locator(".store-header")
+ assert_header_layout(header)
  assert header.locator(".v3-status").count()==0
  assert header.locator(".store-header-actions .store-access-button").is_visible()
  assert header.locator(".store-header-actions .v7-install").is_visible()
@@ -49,6 +55,7 @@ def assert_store_header(page):
  
 def assert_office_header(page):
  header=page.locator("#app > .aq-office-header")
+ assert_header_layout(header)
  assert header.locator(".v3-status").count()==0
  assert header.locator(".profile .aq-office-logout").is_visible()
  assert header.locator(".cw-top-tools .v7-install").is_visible()
