@@ -248,6 +248,28 @@ with sync_playwright() as p:
     assert page.locator('#publicgrid button[onclick^="aqCompare("]').first.get_attribute("aria-pressed")=="true"
     page.locator('#publicgrid button[onclick^="aqCompare("]').first.click()
     assert page.locator('#publicgrid button[onclick^="aqCompare("]').first.get_attribute("aria-pressed")=="false"
+    bar=page.locator("#aq-compare-bar")
+    assert "0/5" in bar.inner_text()
+    buttons=page.locator('#publicgrid button[onclick^="aqCompare("]')
+    assert buttons.count()>=6
+    for i in range(5):
+     buttons.nth(i).evaluate("(e)=>e.click()")
+     assert f"{i+1}/5" in bar.inner_text()
+    buttons.nth(5).evaluate("(e)=>e.click()")
+    assert page.evaluate("aqCompareIds.length")==5
+    assert buttons.nth(5).get_attribute("aria-pressed")=="false"
+    bar.locator("button:not(.secondary)").click()
+    assert page.locator("dialog[open] tbody tr").count()==5
+    page.locator("dialog[open] #aq-form button").click()
+    buttons.nth(0).evaluate("(e)=>e.click()")
+    assert "4/5" in bar.inner_text()
+    buttons.nth(5).evaluate("(e)=>e.click()")
+    assert "5/5" in bar.inner_text()
+    bar.locator("button.secondary").click()
+    assert "0/5" in bar.inner_text()
+    assert bar.locator("button:not(.secondary)").is_disabled()
+    assert page.evaluate("aqCompareIds.length===0")
+    print(f"PASS five-property comparison limit, sixth rejection, table and clear {width}",flush=True)
     print(f"PASS customer overview and comparison toggle {width}",flush=True)
     page.locator(".v7-sort[data-kind=public] select").select_option("price-low")
     assert page.evaluate("(()=>{const a=aqV7SortProperties(db.properties,'public');return a.every((x,i)=>!i||a[i-1].price<=x.price)})()")
