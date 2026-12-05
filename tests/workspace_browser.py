@@ -43,13 +43,16 @@ _testLogin(r){signed=true;const a=db.accounts.find(x=>x.role===r&&x.active);if(!
 def assert_header_layout(header):
  # Shared dark surface, no abrupt image edge, and no overlapping visible groups.
  assert header.evaluate("""h=>{const s=getComputedStyle(h),b=h.getBoundingClientRect(),groups=[...h.children].filter(e=>e.getClientRects().length&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0);const boxes=groups.map(e=>e.getBoundingClientRect());return !s.backgroundImage.includes('url(')&&s.borderBottomColor==='rgb(240, 75, 20)'&&boxes.every((r,i)=>r.left>=b.left-1&&r.right<=b.right+1&&boxes.every((q,j)=>i===j||r.right<=q.left+1||q.right<=r.left+1||r.bottom<=q.top+1||q.bottom<=r.top+1))}""")
- assert header.locator("button").evaluate_all("""els=>els.filter(e=>e.getClientRects().length).every(e=>e.getBoundingClientRect().height>=44&&(e.matches('.aq-office-logout,.aq-store-logout')?(getComputedStyle(e).color==='rgb(13, 15, 17)'&&getComputedStyle(e).backgroundColor==='rgb(240, 75, 20)'):getComputedStyle(e).color==='rgb(245, 247, 248)'))""")
+ assert header.locator("button").evaluate_all("""els=>els.filter(e=>e.getClientRects().length).every(e=>e.getBoundingClientRect().height>=44&&getComputedStyle(e).color==='rgb(245, 247, 248)')""")
  
 def assert_store_header(page):
  header=page.locator(".store-header")
  assert_header_layout(header)
  assert header.locator(".v3-status").count()==0
- assert header.locator(".store-header-actions .store-access-button").is_visible()
+ if page.evaluate("role")=="customer":
+  assert header.locator(".store-access-button,.aq-store-logout").count()==0
+ else:
+  assert header.locator(".store-header-actions .store-access-button").is_visible()
  assert header.locator(".store-header-actions .v7-install").is_visible()
  assert header.evaluate("""h=>{const b=h.getBoundingClientRect(),l=h.querySelector('.darna-lockup').getBoundingClientRect(),i=h.querySelector('.darna-lockup img').getBoundingClientRect(),a=h.querySelector('.store-header-actions').getBoundingClientRect();return Math.abs((b.left+b.width/2)-(l.left+l.width/2))<3 && i.width>=60 && (innerWidth<=700 || a.right<=l.left) && h.scrollWidth<=h.clientWidth+2}""")
  
@@ -57,7 +60,8 @@ def assert_office_header(page):
  header=page.locator("#app > .aq-office-header")
  assert_header_layout(header)
  assert header.locator(".v3-status").count()==0
- assert header.locator(".profile .aq-office-logout").is_visible()
+ assert header.locator(".aq-office-logout,button[onclick='logout()']").count()==0
+ assert header.locator(".profile .aq-profile-name").is_visible()
  assert header.locator(".cw-top-tools .v7-install").is_visible()
  assert header.locator(".v3-page-search input").is_visible()
  assert header.evaluate("""h=>{const b=h.getBoundingClientRect(),l=h.querySelector('.darna-lockup').getBoundingClientRect(),i=h.querySelector('.darna-lockup img').getBoundingClientRect(),p=h.querySelector('.profile').getBoundingClientRect(),t=h.querySelector('.cw-top-tools').getBoundingClientRect();return Math.abs((b.left+b.width/2)-(l.left+l.width/2))<3 && i.width>=60 && (innerWidth<=900 || (p.right<=l.left && t.left>=l.right)) && h.scrollWidth<=h.clientWidth+2}""")
@@ -206,7 +210,8 @@ with sync_playwright() as p:
     page.locator(".v3-store-filters").wait_for()
     page.locator(".cw-customer-nav").wait_for()
     assert_store_header(page)
-    assert page.locator(".store-header .aq-store-logout").is_visible()
+    assert page.locator(".store-header .aq-store-logout").count()==0
+    assert page.locator(".cw-customer-profile .aq-customer-logout").count()==1
     assert page.locator(".v3-store-filters").count()==1
     assert page.locator(".store-slide-img").count()==6
     assert page.locator(".store-controls button").count()==0
@@ -304,6 +309,12 @@ with sync_playwright() as p:
     for key in ["favorites","requests","account","home"]:
      page.locator(f'.cw-customer-nav button[data-section="{key}"]').click()
      assert page.locator(f'.cw-customer-nav button[data-section="{key}"]').get_attribute("aria-current")=="page"
+     if key=="account":
+      exit_button=page.locator(".cw-customer-profile .aq-customer-logout")
+      assert exit_button.is_visible()
+      assert exit_button.evaluate("""e=>{const s=getComputedStyle(e);return s.backgroundColor==='rgb(240, 75, 20)'&&s.color==='rgb(13, 15, 17)'}""")
+     else:
+      assert not page.locator(".cw-customer-profile .aq-customer-logout").is_visible()
    else:
     page.locator(".cw-nav",).wait_for(state="attached")
     assert page.locator(".v3-dashboard").get_attribute("data-role")==role
