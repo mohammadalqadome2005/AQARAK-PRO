@@ -116,3 +116,10 @@
 :root.aq-dark #main .v3-metric:nth-child(even){background-image:linear-gradient(145deg,#496b71,#324d59 65%,#38515a)!important}
 :root:not(.aq-dark){--v3-bg:#f1ebe2;--paper:#f1ebe2;--v7-bg:#f1ebe2;--v3-border:#cbbfb0;--v7-border:#cbbfb0}
 :root:not(.aq-dark) #main .v3-metric:nth-child(even){background-image:linear-gradient(145deg,#fff,#e0efec)!important}
+/* Accessible contrast on dark property cards. */
+:root.aq-dark .property .unit-price,:root.aq-dark .property .property-details{color:#d1dce1}
+:root.aq-dark .property .cw-card-extra>summary{color:#ffc477}
+:root.aq-dark .storefront .property .actions button:not(.secondary){background:#ffc477;color:#182027;border-color:#ffc477}
+:root.aq-dark .storefront .property .actions button.secondary:not([aria-pressed=true]){background:#45636d;color:#f4f8fa;border-color:#91a9b3}
+:root.aq-dark .storefront .property .actions button:hover:not([aria-pressed=true]){filter:brightness(1.08)}
+:root.aq-dark .property button:focus-visible,:root.aq-dark .property summary:focus-visible{outline:2px solid #ffc477;outline-offset:2px}
