@@ -70,6 +70,10 @@ jobs:
                   page.locator(".browse").click()
                   page.locator(".v3-store-filters").wait_for(timeout=30000)
                   assert page.locator("#publicgrid .property").count()>0
+                  if width>=1100:
+                      page.wait_for_function("""()=>{const r=document.querySelector('.aq-reference-rail').getBoundingClientRect();return [...document.querySelectorAll('#publicgrid .property')].some(e=>{const c=e.getBoundingClientRect();return Math.abs(c.left-r.left)<3&&c.top>=r.bottom-2})}""")
+                  assert page.locator("#publicgrid .property").evaluate_all("(els)=>new Set(els.map(e=>e.querySelector('button[id^=request-]').id)).size===els.length")
+                  print(f"PASS catalog extends under filters without repeated listings {width}x{height}",flush=True)
                   page.locator(".aq-lang-control").click()
                   page.wait_for_function("document.documentElement.lang==='en' && document.querySelector('.aq-open-assistant').textContent==='Ask Aqarak'")
                   assert page.locator("#publiccity option[value='عمان']").count()==1
