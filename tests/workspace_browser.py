@@ -393,6 +393,26 @@ with sync_playwright() as p:
    expect(page.locator("html")).to_have_attribute("dir","ltr")
    expect(page.locator(".aq-open-assistant")).to_have_text("Ask Aqarak")
    assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth+2"),(role,width,"English overflow")
+   # Exercise the localized interface after rerendering each authorized page.
+   assert page.evaluate("document.documentElement.lang")== "en"
+   assert page.evaluate("""()=>[...document.querySelectorAll('.cw-nav .cw-link, .v3-quick button, .v3-metric .v3-muted, .aq-role-ring h2')].every(e=>!/[\\u0621-\\u064A]/.test(e.innerText))"""),(role,width,"Untranslated dashboard navigation")
+   if role=="admin":
+    assert "System control center" in page.locator(".v3-dashboard").inner_text()
+    for phrase in ["Registered roles","Calculated locally","Account status","Data integrity","Users and invitations","Security and permissions","Activity log","Accounts by role"]:
+     assert phrase in page.locator("#main").inner_text(),(phrase,width)
+   if role!="customer":
+    for dest in page.evaluate("rolePages[role]"):
+     page.evaluate("(k)=>go(k)",dest)
+     page.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>r()))")
+     assert page.evaluate("""()=>[...document.querySelectorAll('#main h1,#main .v3-tabs button,.cw-nav .cw-link')].every(e=>!/[\\u0621-\\u064A]/.test(e.innerText))"""),(role,dest,width,"Untranslated page heading/navigation")
+    page.evaluate("go('home')")
+   else:
+    assert not page.locator("#publicgrid .property h2").first.evaluate(r"(e)=>/[\u0621-\u064A]/.test(e.textContent)")
+   page.evaluate("notify('تم تحديث المقارنة')")
+   expect(page.locator(".toast")).to_have_text("Comparison updated")
+   page.evaluate("notify('تم تأكيد الحفظ السحابي')")
+   expect(page.locator(".toast")).to_have_text("Cloud save confirmed")
+
    page.locator(".aq-lang-control").click()
    expect(page.locator("html")).to_have_attribute("dir","rtl")
    print(f"PASS bilingual preferences and scoped assistant {role} {width}",flush=True)
