@@ -140,3 +140,60 @@
 :root.aq-dark #main :is(.score b,.v3-list b,.v3-stage b,.metric b,.v7-task strong){color:#ffe0ba}
 :root.aq-dark :is(#main,.storefront,dialog) .error:not(.aq-print *){color:#ffd4c2}
 :root.aq-dark :is(#main,.storefront,dialog) :is(input,textarea)::placeholder{color:#cbd9e2;opacity:1}
+
+/* Shared workspace/store header: continuous dark surface, aligned controls and compact responsive rows. */
+:root.aq-dark #app>.aq-office-header,:root.aq-dark #app .storefront .store-header{
+ background:linear-gradient(110deg,#18232b 0%,#273943 50%,#18232b 100%)!important;
+ border-bottom:2px solid #f04b14!important;box-shadow:0 4px 16px #0005!important;
+}
+#app:has(>nav.cw-nav)>.aq-office-header{
+ grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"profile brand tools" "search brand tools";
+ padding:10px clamp(16px,2vw,32px);gap:7px clamp(10px,1.4vw,24px);min-height:90px;box-sizing:border-box;
+}
+#app :is(.aq-office-header,.store-header)>.darna-lockup{
+ gap:10px;align-items:center;justify-content:center;flex-wrap:nowrap;max-width:100%;justify-self:center;
+}
+#app :is(.aq-office-header,.store-header)>.darna-lockup img{width:64px;height:64px;flex:0 0 64px;border-radius:0}
+#app :is(.aq-office-header,.store-header)>.darna-lockup>div{flex:0 1 auto;width:clamp(135px,13vw,196px);height:54px}
+#app>.aq-office-header>.profile{width:100%;max-width:390px;justify-content:space-between;flex-wrap:nowrap;gap:10px}
+#app>.aq-office-header .aq-profile-name{font-size:14px;font-weight:650;color:#eef5f7;line-height:1.4;min-width:0;overflow-wrap:anywhere}
+#app>.aq-office-header>.v3-page-search{width:100%;max-width:390px;min-width:0}
+:root.aq-dark #app>.aq-office-header .v3-page-search input{
+ background:#141b21!important;color:#eef5f7!important;border:1px solid #77868d!important;border-radius:9px;min-height:44px;box-sizing:border-box;padding:9px 13px;font-size:13px
+}
+#app>.aq-office-header .v3-page-search input::placeholder{color:#d6e1e7;opacity:1}
+#app>.aq-office-header .v3-page-search input:focus-visible{outline:2px solid #ffac69;outline-offset:2px}
+#app :is(.aq-office-header,.store-header) :is(.cw-top-tools,.store-header-actions){align-items:center;gap:7px;min-width:0;max-width:100%}
+#app>.aq-office-header>.cw-top-tools{justify-content:flex-start;flex-wrap:wrap}
+:root.aq-dark #app :is(.aq-office-header,.store-header) :is(.cw-top-tools button,.aq-office-logout,.store-header-actions button){
+ background:#20262c!important;color:#f5f7f8!important;border:1px solid #65757d!important;border-radius:9px!important;box-shadow:none!important;
+ min-height:44px;padding:8px 12px;font-size:13px!important;font-weight:650;line-height:1.35;white-space:nowrap;margin:0
+}
+:root.aq-dark #app :is(.aq-office-header,.store-header) :is(.v7-install,.cw-toggle){border-color:#f04b14!important}
+:root.aq-dark #app :is(.aq-office-header,.store-header) :is(.cw-top-tools button,.aq-office-logout,.store-header-actions button):hover{
+ background:#35434b!important;border-color:#ff9b6c!important
+}
+#app .storefront .store-header{min-height:90px;padding:10px clamp(16px,2vw,32px);gap:10px 16px}
+#app .storefront .store-header>.cw-top-tools:empty{display:none}
+:root[dir=ltr] #app :is(.aq-office-header,.store-header) :is(.profile,.v3-page-search,.cw-top-tools,.store-header-actions){direction:ltr}
+@media(max-width:900px){
+ #app:has(>nav.cw-nav)>.aq-office-header{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"brand brand" "profile tools" "search search";gap:8px 10px;padding:9px 12px;min-height:0}
+ #app>.aq-office-header>.profile{max-width:none;justify-content:flex-start;gap:6px;flex-wrap:wrap}
+ #app>.aq-office-header>.v3-page-search{max-width:none;justify-self:stretch}
+ #app>.aq-office-header>.cw-top-tools{justify-content:flex-start;gap:5px}
+ #app>.aq-office-header .aq-profile-name{font-size:12px}
+ :root.aq-dark #app>.aq-office-header :is(.cw-top-tools button,.aq-office-logout){font-size:12px!important;padding:7px 8px}
+}
+@media(max-width:700px){
+ #app .storefront .store-header{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"brand brand" "actions actions";padding:9px 12px;gap:7px;min-height:0}
+ #app .storefront .store-header>.store-header-actions{justify-self:center;justify-content:center;flex-wrap:wrap}
+ #app .storefront .store-header>.cw-top-tools:empty{display:none}
+ #app :is(.aq-office-header,.store-header)>.darna-lockup img{width:60px;height:60px;flex-basis:60px}
+}
+@media(max-width:520px){
+ #app:has(>nav.cw-nav)>.aq-office-header{grid-template-columns:minmax(0,1fr);grid-template-areas:"brand" "profile" "tools" "search";gap:6px}
+ #app>.aq-office-header>.profile{justify-content:space-between}
+ #app>.aq-office-header>.cw-top-tools{width:100%;justify-self:stretch;justify-content:center}
+ #app>.aq-office-header>.cw-top-tools button{flex:1 1 auto;min-width:0}
+}
+@media print{#app>.aq-office-header,#app .storefront .store-header{display:none!important}}
