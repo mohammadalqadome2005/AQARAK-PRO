@@ -181,13 +181,16 @@ with sync_playwright() as p:
     assert_store_header(page)
     assert page.locator(".v3-store-filters").count()==1
     assert page.locator(".store-slide-img").count()==6
-    assert page.locator(".store-slide-img.current").get_attribute("src")=="assets/brand/store-scene.webp"
+    assert page.locator(".store-controls button").count()==0
+    assert page.locator(".store-controls .slide-dot").count()==6
+    assert page.evaluate("storeSlides[0].image.includes('1600596542815-ffad4c1539a9')")
     page.wait_for_function("""()=>{const h=document.querySelector('.store-hero'),i=h.querySelector('.current'),r=h.getBoundingClientRect();return r.height>=innerHeight-115&&i.offsetWidth>=h.clientWidth-2&&i.offsetHeight>=h.clientHeight-2&&getComputedStyle(i).objectFit==='cover'&&getComputedStyle(i).opacity==='1'}""")
     assert page.evaluate("storePlaying")
     for i,kind in enumerate(["فيلا","منزل","أرض","شقة","محل","مكتب"]):
      page.evaluate("(i)=>chooseSlide(i)",i)
      assert page.locator(".store-slide-img.current").count()==1
-     assert page.locator(".store-hero h1").inner_text()==kind
+     assert page.locator(".store-hero h1").inner_text()==["مساحتك القادمة تبدأ من هنا","مساحات تناسب حياتك","خيارات أكثر، بميزانية تناسبك"][i%3]
+     assert page.locator(".store-description").inner_text()==page.evaluate("storeSlides[storeIndex].desc")
      page.locator(".store-hero-actions button").first.click()
      assert page.locator("#aq-type").input_value()==kind
     page.locator("#aq-type").select_option("")
