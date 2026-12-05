@@ -197,3 +197,11 @@
  #app>.aq-office-header>.cw-top-tools button{flex:1 1 auto;min-width:0}
 }
 @media print{#app>.aq-office-header,#app .storefront .store-header{display:none!important}}
+
+/* Orange sign-out action in the full workspace menu and signed-in headers only. */
+:root.aq-dark #app>nav.cw-nav>.aq-menu-logout,:root.aq-dark #app>.aq-office-header .profile .aq-office-logout,:root.aq-dark #app .storefront .store-header .store-header-actions .aq-store-logout{
+ background:#f04b14!important;color:#0d0f11!important;border:1px solid #f04b14!important;border-radius:9px!important;font-weight:700;min-height:44px;box-shadow:none!important
+}
+#app>nav.cw-nav>.aq-menu-logout{display:flex;align-items:center;justify-content:center;flex:none;width:100%;margin:12px 0 2px;padding:12px;min-height:48px;font-size:16px;cursor:pointer}
+:root.aq-dark #app>nav.cw-nav>.aq-menu-logout:hover,:root.aq-dark #app>.aq-office-header .profile .aq-office-logout:hover,:root.aq-dark #app .storefront .store-header .store-header-actions .aq-store-logout:hover{background:#ff8253!important;color:#0d0f11!important;border-color:#ff8253!important}
+#app>nav.cw-nav>.aq-menu-logout:focus-visible{outline:2px solid #ffc477;outline-offset:2px}
