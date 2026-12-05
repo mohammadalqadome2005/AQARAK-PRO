@@ -210,6 +210,9 @@ with sync_playwright() as p:
     page.wait_for_function("""()=>{const card=document.querySelector('#publicgrid .property'),d=card?.querySelector('.v3-detail-button'),r=card?.querySelector('button[id^=request-]'),f=card?.querySelector('.favorite-btn');if(!d||!r||!f)return false;return [d,r].every(e=>getComputedStyle(e).backgroundColor==='rgb(240, 75, 20)')&&getComputedStyle(f).backgroundColor==='rgb(39, 35, 39)'}""")
     print(f"PASS original orange and dark buttons with readable text {width}",flush=True)
     print(f"PASS property secondary text and action contrast >= 4.5:1 {width}",flush=True)
+    page.wait_for_function("""()=>{const bar=document.querySelector('#aq-compare-bar'),head=document.querySelector('.store-results'),card=document.querySelector('#publicgrid .property');return bar&&head&&card&&bar.parentElement===head&&bar.getBoundingClientRect().bottom<=card.getBoundingClientRect().top+2&&getComputedStyle(bar).backgroundColor==='rgb(39, 35, 39)'&&getComputedStyle(bar.querySelector('button:not(.secondary)')).backgroundColor==='rgb(240, 75, 20)'&&bar.querySelector('button:not(.secondary)').disabled}""")
+    assert page.locator("#aq-compare-bar").count()==1
+    print(f"PASS comparison above catalog with original orange and dark colors {width}",flush=True)
     original=cards.count()
     assert original>=4
     assert cards.evaluate_all("(els)=>new Set(els.map(e=>e.querySelector('button[id^=request-]').id)).size===els.length")
