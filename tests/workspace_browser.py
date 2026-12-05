@@ -310,6 +310,13 @@ with sync_playwright() as p:
      page.evaluate("(k)=>go(k)",dest)
      assert page.evaluate("page")==dest, (role,dest)
      assert page.locator("#main").count()==1
+     if dest=="agentAI":
+      notes=page.locator("#main .ai-row small")
+      assert notes.count()>0,(role,width,"No recommendation rows")
+      assert notes.evaluate_all("""els=>els.every(e=>{const s=getComputedStyle(e);return s.color==='rgb(229, 238, 243)'&&Number(s.opacity)===1&&parseFloat(s.fontSize)>=13})"""),(role,width,"Unreadable recommendation notes")
+      print(f"PASS recommendation details contrast {role} {width}",flush=True)
+     assert page.locator("#main .muted:not(.aq-print *),#main .aq-sub:not(.aq-print *),#main .aq-lead small,#main .aq-day small").evaluate_all("""els=>els.filter(e=>e.getClientRects().length&&!e.closest('button[aria-pressed=true],button[aria-current=page]')).every(e=>{const s=getComputedStyle(e);return s.color==='rgb(229, 238, 243)'&&Number(s.opacity)===1})"""),(role,dest,width,"Secondary text color")
+
      if role=="admin" and dest=="schema":
       nodes=page.locator("#main .diagram span")
       assert nodes.count()==27
@@ -371,6 +378,10 @@ with sync_playwright() as p:
       assert "لا توجد نتائج" in controls.inner_text()
       controls.locator("input").fill("")
      page.evaluate("go('home')")
+   assert page.evaluate("""()=>{const l=rgb=>rgb.map(x=>x/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);const fg=l([229,238,243]);return [[74,96,107],[73,107,113],[52,72,84]].every(bg=>(fg+.05)/(l(bg)+.05)>=4.5)}""")
+   if role=="customer":
+    assert page.locator("#publicgrid .property-details,#publicgrid .unit-price").evaluate_all("""els=>els.length>0&&els.every(e=>getComputedStyle(e).color==='rgb(229, 238, 243)')""")
+   print(f"PASS readable secondary text in dark mode {role} {width}",flush=True)
    # Every role has the shared language/theme/assistant controls.
    assert page.locator(".aq-preferences").count()==1
    assert page.locator(".aq-theme-mode,.aq-theme-label").count()==0
