@@ -24,6 +24,13 @@ isSignedIn:()=>signed,hasPending:()=>false,changed:()=>{},flush:async()=>{},pull
 logout:async()=>{},pending:()=>null,
 _testLogin(r){signed=true;const a=db.accounts.find(x=>x.role===r&&x.active);if(!a)throw Error('missing demo account');db=structuredClone(aqInitial);db._scope=r;db._nextIds=Object.fromEntries(Object.entries(db).filter(([k,v])=>Array.isArray(v)).map(([k,v])=>[k,Math.max(0,...v.map(x=>Number(x.id)||0))]));db.accounts=db.accounts.map(({password,...x})=>x);if(r==='employee'){db.accounts=db.accounts.filter(x=>x.id===a.id);db.deals=db.deals.filter(x=>x.employee_id===a.id);db.payments=db.payments.filter(x=>db.deals.some(d=>d.id===x.deal_id));db.payouts=db.payouts.filter(x=>x.employee_id===a.id);db.expenses=[];db.goals=[];db.audit=[]}if(r==='admin'){db._integrity=[];db.properties=db.properties.map(({owner,owner_id,office_id,...x})=>x);for(const k of ['owners','customers','deals','payments','payouts','expenses','appointments','requests','crm','documents','goals','campaigns','history','favorites','notices'])db[k]=[]}if(r==='accountant'){db.properties=db.properties.filter(x=>db.deals.some(d=>d.property_id===x.id));db.customers=db.customers.filter(x=>db.deals.some(d=>d.customer_id===x.id));db.owners=db.owners.filter(x=>db.properties.some(p=>p.owner_id===x.id)).map(({phone,...x})=>x);db.accounts=db.accounts.filter(x=>x.id===a.id||['employee','manager'].includes(x.role));for(const k of ['appointments','requests','crm','documents','goals','campaigns','history','favorites','notices','audit'])db[k]=[]}if(r==='customer'){db.accounts=db.accounts.filter(x=>x.id===a.id);db.customers=db.customers.filter(x=>x.account===a.username);db.deals=db.deals.filter(x=>db.customers.some(c=>c.id===x.customer_id));db.payments=db.payments.filter(x=>db.deals.some(d=>d.id===x.deal_id));db.properties=db.properties.filter(x=>x.status==='available'||db.deals.some(d=>d.property_id===x.id)).map(({owner,owner_id,office_id,...x})=>x);for(const k of ['owners','payouts','expenses','appointments','crm','documents','goals','campaigns','history','notices','audit'])db[k]=[];db.requests=db.requests.filter(x=>x.username===a.username);db.favorites=db.favorites.filter(x=>x.username===a.username)}refreshRelations();etl();token=a.username;role=r;page='home';return load()}
 }}}"""
+def assert_store_header(page):
+ header=page.locator(".store-header")
+ assert header.locator(".v3-status").count()==0
+ assert header.locator(".store-header-actions .store-access-button").is_visible()
+ assert header.locator(".store-header-actions .v7-install").is_visible()
+ assert header.evaluate("""h=>{const b=h.getBoundingClientRect(),l=h.querySelector('.darna-lockup').getBoundingClientRect(),i=h.querySelector('.darna-lockup img').getBoundingClientRect(),a=h.querySelector('.store-header-actions').getBoundingClientRect();return Math.abs((b.left+b.width/2)-(l.left+l.width/2))<3 && i.width>=60 && (innerWidth<=700 || a.right<=l.left) && h.scrollWidth<=h.clientWidth+2}""")
+ 
 def assert_clean_branding(page):
  for label in ["Premium Workspace", "AQARAK PRO V7", "AQARAK PRO · V7", "GitHub Pages", "نسخة عرض · بيانات غير حقيقية", "بيانات النسخة التجريبية"]:
   assert page.get_by_text(label,exact=False).count()==0, label
@@ -42,6 +49,7 @@ with sync_playwright() as p:
  assert public_page.evaluate("db.accounts.length===0 && db.customers.length===0 && db.owners.length===0 && db.deals.length===0 && db.payments.length===0")
  public_page.locator(".browse").click()
  public_page.locator(".v3-store-filters").wait_for()
+ assert_store_header(public_page)
  assert not public_errors,public_errors
  print("PASS public shell starts without private bootstrap data",flush=True)
  public_context.close()
@@ -126,6 +134,7 @@ with sync_playwright() as p:
    if role=="customer":
     page.locator(".v3-store-filters").wait_for()
     page.locator(".cw-customer-nav").wait_for()
+    assert_store_header(page)
     assert page.locator(".v3-store-filters").count()==1
     assert page.locator(".cw-customer-nav button").count()==4
     assert page.locator(".v41-customer-stat").count()==3
