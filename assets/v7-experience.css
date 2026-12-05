@@ -138,3 +138,53 @@ html,body,button,input,select,textarea,dialog{font-family:var(--v7-font)}
  #app>.aq-office-header>.cw-top-tools{gap:4px}
  #app>.aq-office-header>.cw-top-tools button,#app>.aq-office-header .aq-office-logout{font-size:12px!important;padding:7px 9px}
 }
+
+/* AQARAK metallic architectural identity. Decorative depth never changes business data. */
+:root{--aq-metal:#ff9a28;--aq-metal-dark:#a64a08;--aq-depth:0 9px 24px #28201616,0 2px 0 #a86c3220;--aq-rim:#d6bc9b}
+:root.aq-dark{--aq-metal:#ffad4d;--aq-depth:0 12px 28px #0007,0 2px 0 #a5552638;--aq-rim:#76513b}
+:root.aq-dark body{background:radial-gradient(ellipse at 80% 0,#283038 0,transparent 48%),#101418}
+#app>.access::before,#app>.register-shell::before{background-image:linear-gradient(110deg,#0f1419f7,#172029ef),url("./properties/premium-villa-1.svg");animation:none}
+#app>.access::after,#app>.register-shell::after{background:radial-gradient(ellipse at 75% 45%,#e875172e,transparent 43%),radial-gradient(ellipse at 20% 15%,#6ea9b41f,transparent 42%);animation:none}
+#app>.access .access-form,#app>.register-shell .register-card .card.login{border-radius:25px!important;background:linear-gradient(150deg,#2b333be8,#101519f7 42%,#16191eec)!important;border-color:#b7793f!important;box-shadow:0 25px 65px #000a,0 0 28px #ff971c20,inset 0 1px 0 #ffe1a84d!important}
+#app>.access .aq-auth-brand,#app>.register-shell .aq-register-brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;color:#f7e7d3;font-size:32px;font-weight:900;line-height:1.12;margin:0 0 18px}
+.aq-auth-brand img,.aq-register-brand img{width:94px;height:94px;object-fit:contain;filter:drop-shadow(0 7px 12px #d7772336)}
+.aq-auth-brand small,.aq-register-brand small{display:block;font-size:10px;letter-spacing:2px;direction:ltr;margin-top:7px;color:inherit}
+#app>.access .aq-auth-note{display:none}
+#app>.access .access-brand .aq-architecture-model,#app>.register-shell .register-visual .aq-architecture-model{display:block;width:min(100%,650px);max-height:clamp(160px,36vh,365px);object-fit:contain;align-self:center;filter:drop-shadow(0 17px 18px #0007);pointer-events:none}
+#app>.access .access-brand h1,#app>.register-shell .register-visual h1{font-size:clamp(25px,3.3vw,46px);margin:12px 0 7px}
+#app>.access .brandmark,#app>.register-shell .brandmark{border:0;background:transparent;box-shadow:none}
+#app>.access .sign-in,#app>.register-shell #reg>button{background-color:#f04b14!important;background-image:linear-gradient(180deg,#ffc371 0%,#f29023 42%,#a74708 100%)!important;color:#101419!important;border:1px solid #ffd29a!important;box-shadow:0 5px 0 #74320d,0 12px 24px #a850223f,inset 0 1px 0 #fff3c4!important}
+#app>.access .sign-in:active,#app>.register-shell #reg>button:active{transform:translateY(3px);box-shadow:0 1px 0 #74320d!important}
+#app>.access .browse,#app>.access .textbtn,#app>.register-shell .browse{border-color:#91663f!important;box-shadow:0 4px 0 #0003,inset 0 1px 0 #ffffff20}
+:root:not(.aq-dark) #app>.access,:root:not(.aq-dark) #app>.register-shell{background:#eae9e5!important}
+:root:not(.aq-dark) #app>.access::before,:root:not(.aq-dark) #app>.register-shell::before{background-image:linear-gradient(120deg,#f3f0e9,#dbe3e4),url("./properties/premium-villa-1.svg")}
+:root:not(.aq-dark) #app>.access .access-form,:root:not(.aq-dark) #app>.register-shell .register-card .card.login{background:linear-gradient(145deg,#fffdf8ef,#f6f0e6f5)!important;color:#20252b!important;color-scheme:light;border-color:#b68b59!important;box-shadow:0 18px 45px #66482129,inset 0 1px 0 #fff!important}
+:root:not(.aq-dark) #app>.access .access-brand,:root:not(.aq-dark) #app>.register-shell .register-visual,:root:not(.aq-dark) #app>.access .brandname,:root:not(.aq-dark) #app>.register-shell .brandname,:root:not(.aq-dark) #app>.access .access-brand h1,:root:not(.aq-dark) #app>.register-shell .register-visual h1,:root:not(.aq-dark) #app>.access .access-brand>p,:root:not(.aq-dark) #app>.register-shell .register-visual>p{color:#27343b!important;text-shadow:none}
+:root:not(.aq-dark) #app>.access .brandname small,:root:not(.aq-dark) #app>.register-shell .brandname small,:root:not(.aq-dark) #app .aq-auth-brand,:root:not(.aq-dark) #app .aq-register-brand{color:#91420b}
+:root:not(.aq-dark) #app>.access .access-form h2,:root:not(.aq-dark) #app>.register-shell .card.login h1,:root:not(.aq-dark) #app>.access .access-form label,:root:not(.aq-dark) #app>.register-shell .register-card label,:root:not(.aq-dark) #app>.access .access-form .muted,:root:not(.aq-dark) #app>.register-shell .register-card .muted,:root:not(.aq-dark) #app>.register-shell .aq-password-tip{color:#344047!important}
+:root:not(.aq-dark) #app>.access .access-form input:not([type=checkbox]),:root:not(.aq-dark) #app>.register-shell .register-card input:not([type=checkbox]){background:#fff!important;color:#20252b!important;border-color:#a5a9a9!important;caret-color:#91420b}
+:root:not(.aq-dark) #app>.access .access-form input::placeholder,:root:not(.aq-dark) #app>.register-shell .register-card input::placeholder{color:#59636a!important}
+:root:not(.aq-dark) #app>.access .passwrap button,:root:not(.aq-dark) #app>.access .browse,:root:not(.aq-dark) #app>.access .textbtn,:root:not(.aq-dark) #app>.register-shell .browse{background:#fff!important;color:#57330f!important}
+#app .darna-lockup img{filter:drop-shadow(0 4px 7px #e8913440)}
+#app .storefront .store-header,#app>.aq-office-header{background-image:radial-gradient(ellipse at 50% -15%,#a85a2635,transparent 70%)!important}
+.storefront .store-hero{position:relative;overflow:hidden;background-image:linear-gradient(130deg,#1b2831,#111519)!important}
+.storefront .store-hero .store-slide-img{opacity:.21!important;filter:saturate(.7)}
+.storefront .store-hero .aq-store-model{position:absolute;inset:auto auto 2% 1%;width:48%;height:90%;object-fit:contain;filter:drop-shadow(0 14px 18px #000a);pointer-events:none}
+.storefront .store-hero .store-hero-content{position:relative;z-index:2;max-width:53%}
+:root.aq-dark #main .v3-metric,:root.aq-dark #main .v3-panel,:root.aq-dark #main .card,:root.aq-dark .storefront .card,:root.aq-dark .v7-customer-overview,:root.aq-dark #main .v7-panel{background-image:linear-gradient(155deg,#ffffff0b,transparent 35%,#ff9a2810)!important;border-color:#76513b!important;box-shadow:var(--aq-depth),inset 0 1px 0 #ffffff12!important}
+:root:not(.aq-dark) #main .v3-metric,:root:not(.aq-dark) #main .v3-panel,:root:not(.aq-dark) #main .card,:root:not(.aq-dark) .storefront .card,:root:not(.aq-dark) #main .v7-panel{background-image:linear-gradient(150deg,#fff,transparent 55%,#f5e4d34a)!important;box-shadow:var(--aq-depth)!important}
+#main .v3-metric .v3-icon,#main .v3-quick button .v3-icon{border-radius:12px;box-shadow:0 4px 0 #0003,inset 0 1px 0 #fff5;background-image:linear-gradient(145deg,#ffb46642,#68331230);border:1px solid #a8734d}
+:root.aq-dark #main .v3-metric .v3-icon,:root.aq-dark #main .v3-quick button .v3-icon{color:#ffbd70}
+#main .v3-bar{background-image:linear-gradient(90deg,#0002,#fff4 30%,transparent 65%,#0003);box-shadow:2px 2px 0 #0003}
+#main .v4-mix-fill{background-image:linear-gradient(180deg,#fff4,transparent 55%,#0002)}
+.storefront .property,.v4-property-preview,.store-city,#main .v3-metric{transform-style:preserve-3d}
+.storefront .property img,.v4-property-preview img{border-radius:10px 10px 0 0}
+.storefront .property .price{font-variant-numeric:tabular-nums}
+:root.aq-dark .storefront .property .price,:root.aq-dark #main .v3-metric strong{color:#ffc27b}
+.storefront .v3-store-filters button,.store-city{border-radius:12px;box-shadow:0 3px 0 #0003,inset 0 1px 0 #fff2}
+.aq-type-art{display:block;width:54px;height:44px;margin:0 auto 5px;filter:drop-shadow(0 4px 4px #0003);pointer-events:none}
+.v3-store-filters button{min-width:92px}
+#app .v7-install{background-color:#a92d13;background-image:linear-gradient(160deg,#d66b18,#a92d13 82%);box-shadow:0 3px 0 #68210d,inset 0 1px 0 #ffbd7166}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){#main .v3-metric:hover,.storefront .property:hover{transform:perspective(950px) translateY(-5px) rotateX(1.5deg);box-shadow:0 15px 35px #0003,0 0 0 1px #c18a4b66!important}.aq-architecture-model{animation:aq-model-float 7s ease-in-out infinite}@keyframes aq-model-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}}
+@media(max-width:700px){#app>.access .access-brand .aq-architecture-model,#app>.register-shell .register-visual .aq-architecture-model{max-height:175px;width:100%}#app>.access .access-brand h1,#app>.register-shell .register-visual h1{font-size:24px!important}#app>.access .aq-auth-brand img,#app>.register-shell .aq-register-brand img{width:70px;height:70px}.storefront .store-hero .aq-store-model{opacity:.45;width:85%;height:62%;inset:auto auto 0 0}.storefront .store-hero .store-hero-content{max-width:100%;text-shadow:0 2px 9px #000}.v3-store-filters button{min-width:80px}}
+@media(prefers-reduced-motion:reduce){.aq-architecture-model,.aq-store-model{animation:none!important;transform:none!important}}
