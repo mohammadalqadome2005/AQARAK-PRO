@@ -182,6 +182,20 @@ with sync_playwright() as p:
     assert page.locator(".v3-store-filters").count()==1
     assert page.locator(".aq-store-model").get_attribute("src")=="assets/brand/store-scene.webp"
     assert page.locator(".aq-reference-rail .aq-filters").count()==1
+    cards=page.locator("#publicgrid .property")
+    original=cards.count()
+    assert original>=4
+    assert cards.evaluate_all("(els)=>new Set(els.map(e=>e.querySelector('button[id^=request-]').id)).size===els.length")
+    if width>=1100:
+     page.wait_for_function("""()=>{const r=document.querySelector('.aq-reference-rail').getBoundingClientRect();return [...document.querySelectorAll('#publicgrid .property')].some(e=>{const c=e.getBoundingClientRect();return Math.abs(c.left-r.left)<3&&c.top>=r.bottom-2})}""")
+    title=cards.first.locator("h2").inner_text()
+    page.locator("#publicsearch").fill(title)
+    assert cards.count()>0
+    assert all(title in t for t in cards.locator("h2").all_text_contents())
+    page.locator("#publicsearch").fill("")
+    assert cards.count()==original
+    assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth+2")
+    print(f"PASS catalog fills beneath filters without duplicates and search remains functional {width}",flush=True)
     assert page.locator(".aq-type-art img").count()>0
     assert page.locator(".cw-customer-nav button").count()==4
     assert page.locator(".v41-customer-stat").count()==3
