@@ -210,3 +210,16 @@ html,body,button,input,select,textarea,dialog{font-family:var(--v7-font)}
 .aq-agent-form{display:grid;gap:7px;margin-top:12px}.aq-agent-form textarea{resize:vertical;width:100%;min-height:70px;font-size:16px}
 .aq-agent-form button{background:#a64a08!important;color:white!important;min-height:44px}
 @media(max-width:700px){.aq-preferences{justify-content:center;gap:6px}.aq-preferences button,.aq-preferences select{font-size:11px!important}.aq-theme-label{font-size:11px!important}.aq-agent-transcript{max-height:32dvh}}
+
+/* Final palette alignment: amber metal and graphite, with semantic status colors unchanged. */
+:root.aq-dark{--v3-green:#ffb365;--v3-gold:#ef982e;--v3-soft:#30261f;--v7-focus:#ffb365}
+:root:not(.aq-dark){--v3-green:#96480b;--v3-gold:#b65a12;--v3-soft:#f3e7d6;--v7-focus:#96480b}
+#app>nav.cw-nav .cw-link.active,#app>nav.cw-nav .cw-current>summary,#app .mobilebar button.active,#app .cw-customer-nav button.active,#main .v3-tabs button[aria-current=page],#main .v3-tabs button[aria-selected=true],#main .v3-view-toggle button[aria-pressed=true],.storefront .v3-store-filters button[aria-pressed=true]{background:linear-gradient(145deg,#ffc477,#ef932b 58%,#c16c18)!important;color:#172027!important;border-color:#eeb975!important;box-shadow:inset 0 1px 0 #fff6,0 3px 0 #85501e55}
+#main button.v7-primary,.storefront .store-hero-actions button:not(.secondary){background:linear-gradient(145deg,#ffc477,#ed932b 58%,#ba6216)!important;color:#182027!important;border-color:#edb571!important;box-shadow:0 3px 0 #75431e88,inset 0 1px 0 #fff5}
+:root:not(.aq-dark) #app>.aq-office-header,:root:not(.aq-dark) #app .storefront .store-header,:root:not(.aq-dark) #app .cw-customer-nav,:root:not(.aq-dark) #app .mobilebar{background:#f9f6f0!important;background-image:linear-gradient(145deg,#fff,#f0e5d7)!important;color:#253039!important;border-color:#d4baa1!important}
+:root:not(.aq-dark) #app .darna-lockup strong,:root:not(.aq-dark) #app .darna-lockup small,:root:not(.aq-dark) #app .profile,:root:not(.aq-dark) #app .profile small{color:#283038}
+:root:not(.aq-dark) #app>.aq-office-header button.secondary:not(.v7-install),:root:not(.aq-dark) #app .storefront .store-header button.secondary:not(.v7-install){background:#fff!important;color:#4a3322!important;border-color:#c7b29e!important}
+:root:not(.aq-dark) #app>.aq-office-header input{background:#fff;color:#283038;border-color:#b5ac9d}
+:root:not(.aq-dark) #app>.aq-office-header input::placeholder{color:#5d6871}
+:root:not(.aq-dark) #app .mobilebar button:not(.active),:root:not(.aq-dark) #app .cw-customer-nav button:not(.active){color:#38444d}
+@media(min-width:701px){:root[dir=ltr] .storefront .store-hero .aq-store-model{inset:auto 1% 2% auto}}

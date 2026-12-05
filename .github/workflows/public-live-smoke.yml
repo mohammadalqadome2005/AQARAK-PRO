@@ -70,6 +70,21 @@ jobs:
                   page.locator(".browse").click()
                   page.locator(".v3-store-filters").wait_for(timeout=30000)
                   assert page.locator("#publicgrid .property").count()>0
+                  page.locator(".aq-lang-control").click()
+                  page.wait_for_function("document.documentElement.lang==='en' && document.querySelector('.aq-open-assistant').textContent==='Ask Aqarak'")
+                  assert page.locator("#publiccity option[value='عمان']").count()==1
+                  page.locator("#publiccity").select_option("عمان")
+                  assert page.locator("#publiccity").input_value()=="عمان"
+                  page.locator(".aq-lang-control").click()
+                  page.wait_for_function("document.documentElement.lang==='ar'")
+                  assert page.locator("#publiccity").input_value()=="عمان"
+                  page.locator("#publiccity").select_option("")
+                  page.emulate_media(color_scheme="dark")
+                  page.wait_for_function("document.documentElement.classList.contains('aq-dark')")
+                  page.emulate_media(color_scheme="light")
+                  page.wait_for_function("!document.documentElement.classList.contains('aq-dark')")
+                  assert page.locator(".aq-store-model").evaluate("(e)=>e.complete&&e.naturalWidth>0")
+                  print(f"PASS real catalog language, original filter values, system theme and 3D illustration {width}x{height}",flush=True)
                   header=page.locator(".store-header")
                   assert header.locator(".v3-status").count()==0
                   assert header.locator(".store-header-actions .store-access-button").is_visible()
