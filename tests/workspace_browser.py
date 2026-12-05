@@ -206,6 +206,8 @@ with sync_playwright() as p:
     print(f"PASS six full-cover hero categories, filter action and reduced motion {width}",flush=True)
     assert page.locator(".aq-reference-rail .aq-filters").count()==1
     cards=page.locator("#publicgrid .property")
+    page.wait_for_function("""()=>{const rgb=s=>s.match(/[\\d.]+/g).slice(0,3).map(n=>{const v=Number(n)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});const lum=s=>rgb(s).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0);const ratio=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);const card=document.querySelector('#publicgrid .property'),unit=document.querySelector('#publicgrid .unit-price');if(!card||!unit)return false;const elements=[unit,card.querySelector('.property-details'),card.querySelector('.cw-card-extra>summary'),card.querySelector('.v3-detail-button'),card.querySelector('.favorite-btn'),card.querySelector('button[id^=request-]')];return elements.every(e=>{if(!e)return false;const s=getComputedStyle(e),bg=e.tagName==='BUTTON'?s.backgroundColor:getComputedStyle(e.closest('.property')).backgroundColor;return ratio(s.color,bg)>=4.5})}""")
+    print(f"PASS property secondary text and action contrast >= 4.5:1 {width}",flush=True)
     original=cards.count()
     assert original>=4
     assert cards.evaluate_all("(els)=>new Set(els.map(e=>e.querySelector('button[id^=request-]').id)).size===els.length")
