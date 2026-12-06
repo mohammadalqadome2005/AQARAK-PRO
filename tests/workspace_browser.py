@@ -426,6 +426,12 @@ with sync_playwright() as p:
       print(f"PASS Admin schema: all 27 labels readable, all relationship, fact and dimension labels uniformly orange {width}",flush=True)
      if page.evaluate("cwRoleGroups(role).some(g=>g[2].includes(page)&&g[2].length>1)"):
       assert page.locator("#main > .v3-tabs button[aria-current=page]").count()==1
+    if role=="admin":
+     # Exercise the deleted-actor fallback with an isolated browser fixture.
+     page.evaluate("""()=>{db.audit.unshift({id:999999,user_id:999999,action:'account_toggle',date:'2026-12-06T00:00:00Z',archived_actor_name:'Archived QA Actor'});go('audit')}""")
+     expect(page.locator("#main tbody")).to_contain_text("Archived QA Actor")
+     assert page.evaluate("!db.accounts.some(a=>a.id===999999)")
+     page.evaluate("db.audit=db.audit.filter(a=>a.id!==999999)")
     if role in ["admin","manager"]:
      page.evaluate("go('accounts')")
      assert page.locator(".v3-account-tabs").count()==1
