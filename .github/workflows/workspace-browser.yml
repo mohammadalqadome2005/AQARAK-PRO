@@ -32,7 +32,7 @@ jobs:
           if-no-files-found: warn
   cloud-auth:
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

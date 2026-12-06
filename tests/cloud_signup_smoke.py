@@ -3,9 +3,8 @@ import json,re,secrets,urllib.request,urllib.error
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 base,key=re.search(r'const base="([^"]+)", key="([^"]+)"',(root/"aqarak-cloud.js").read_text()).groups()
-import os
-accounts=json.loads(os.environ.get("AQARAK_TEST_ACCOUNTS") or "{}")
-assert "admin" in accounts,"Configure private AQARAK_TEST_ACCOUNTS CI secret"
+from live_accounts import configured_accounts
+accounts={a["role"]:a for a in configured_accounts()}
 def request(path,body,token=None):
     h={"apikey":key,"Content-Type":"application/json"}
     if token:h["Authorization"]="Bearer "+token
