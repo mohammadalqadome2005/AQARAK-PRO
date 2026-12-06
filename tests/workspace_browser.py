@@ -123,11 +123,11 @@ def assert_export_formats(page, role):
   assert report.locator("td[data-kind=text]").evaluate_all("""els=>els.every(e=>getComputedStyle(e).overflowWrap==='normal'&&getComputedStyle(e).wordBreak==='normal')""")
   page.emulate_media(media="print")
   assert report.locator("thead").evaluate("e=>getComputedStyle(e).display==='table-header-group'")
-  assert report.evaluate("""e=>getComputedStyle(e).minWidth==='0px'&&getComputedStyle(e).page==='aq-export'""")
+  assert report.evaluate("""e=>getComputedStyle(e).minWidth==='0px'&&document.querySelector('#aq-export-page-size').sheet.cssRules[0].style.size==='a4 landscape'""")
   pdf=page.pdf(prefer_css_page_size=True,print_background=True)
   page.emulate_media(media="screen")
-  dimensions=re.search(rb"/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]",pdf)
-  assert dimensions and float(dimensions[1])>float(dimensions[2]),"PDF must be landscape"
+  dimensions=re.findall(rb"/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]",pdf)
+  assert dimensions and all(float(w)>float(h) for w,h in dimensions),("Every PDF page must be landscape",dimensions)
   assert page.locator(".aq-export-tools").is_visible()
   assert pdf.startswith(b"%PDF-") and len(pdf)>3000
   if expected>80:
