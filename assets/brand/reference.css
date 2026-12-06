@@ -251,13 +251,12 @@
 #modal .aq-export-footer{display:flex;justify-content:space-between;gap:12px;margin-top:13px;padding-top:8px;border-top:1px solid #cbd7de;font-size:10px;color:#506472!important}
 .aq-export-button{white-space:nowrap}
 @media screen and (max-width:700px){#modal:has(.aq-export-report){width:calc(100vw - 12px)!important;max-height:94dvh!important}#modal .aq-export-tools{align-items:stretch;flex-direction:column;padding:10px 12px;gap:7px}#modal .aq-export-viewport{padding:9px}#modal .aq-export-actions button{flex:1}}
-@page aq-export{size:A4 landscape;margin:10mm 11mm}
 @media print{
  html:has(#modal[open] .aq-export-report),body:has(#modal[open] .aq-export-report){height:auto!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important}
  #modal[open]:has(.aq-export-report){position:static!important;inset:auto!important;transform:none!important;display:block!important;overflow:visible!important;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:white!important}
  #modal .aq-export-tools{display:none!important}
  #modal .aq-export-viewport{display:block!important;overflow:visible!important;min-height:0!important;max-height:none!important;padding:0!important;background:white!important}
- #modal .aq-print.aq-export-report{page:aq-export;width:100%!important;min-width:0!important;max-width:none!important;padding:0!important;margin:0!important;box-shadow:none!important;overflow:visible!important;font-size:9pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ #modal .aq-print.aq-export-report{page:auto;width:100%!important;min-width:0!important;max-width:none!important;padding:0!important;margin:0!important;box-shadow:none!important;overflow:visible!important;font-size:9pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
  #modal .aq-export-heading{break-inside:avoid;padding-bottom:8px}
  #modal .aq-export-heading h2{font-size:17pt}
  #modal .aq-export-summary{grid-template-columns:repeat(3,minmax(0,1fr));break-inside:avoid;gap:5px;margin-bottom:10px}
