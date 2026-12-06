@@ -2,14 +2,14 @@ name: AQARAK live release verification
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/live-release.yml', 'index.html', 'aqarak-cloud.js', 'sw.js']
+    paths: ['.github/workflows/live-release.yml', 'index.html', 'aqarak-cloud.js', 'sw.js', 'tests/live_release_smoke.py', 'tests/live_accounts.py']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   published-browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,52 +17,7 @@ jobs:
           python-version: '3.12'
       - run: pip install playwright==1.51.0
       - run: python -m playwright install --with-deps chromium
-      - name: Verify deployed files and real sign-in for configured accounts
+      - name: Verify deployed files and real sign-in for every configured account
         env:
           AQARAK_TEST_ACCOUNTS: ${{ secrets.AQARAK_TEST_ACCOUNTS }}
-        run: |
-          python - <<'PY'
-          import json,time,urllib.request,hashlib,os
-          from pathlib import Path
-          from playwright.sync_api import sync_playwright
-          url="https://aqarak-pro.pages.dev/"
-          expected=Path("aqarak-cloud.js").read_bytes()
-          for attempt in range(45):
-              try:
-                  req=urllib.request.Request(url+"aqarak-cloud.js?release="+str(time.time_ns()),headers={"Cache-Control":"no-cache"})
-                  with urllib.request.urlopen(req,timeout=12) as res:
-                      if hashlib.sha256(res.read()).digest()==hashlib.sha256(expected).digest():
-                          break
-              except Exception:
-                  pass
-              time.sleep(5)
-          else:
-              raise AssertionError("Published cloud code not found")
-          print("PASS published cloud code matches Git checkout",flush=True)
-          config=json.loads(os.environ.get("AQARAK_TEST_ACCOUNTS") or "{}")
-          assert set(config)=={"manager","employee","accountant","admin","customer"},"Configure private test accounts before release verification"
-          assert all(isinstance(a,dict) and all(isinstance(a.get(k),str) and a[k] for k in ("username","email","password")) for a in config.values()),"Invalid private account configuration"
-          accounts=[dict(value,role=role) for role,value in config.items()]
-          with sync_playwright() as p:
-              browser=p.chromium.launch()
-              for account in accounts:
-                  role=account["role"]
-                  context=browser.new_context(viewport={"width":390,"height":844},service_workers="block")
-                  page=context.new_page()
-                  errors=[]
-                  page.on("pageerror",lambda e:errors.append(type(e).__name__))
-                  page.goto(url+"?release="+str(time.time_ns()),wait_until="domcontentloaded")
-                  page.locator("#login-user").fill(account["email"])
-                  page.locator("#login-pass").fill(account["password"])
-                  page.locator(".sign-in").click()
-                  page.wait_for_function("(r)=>window.document.querySelector(r==='customer'?'.v3-store-filters':'.v3-dashboard[data-role='+r+']')!==null",arg=role,timeout=45000)
-                  assert page.evaluate("(r)=>db._scope===r && db.accounts.every(a=>!('password' in a))",role)
-                  assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth+2")
-                  assert not errors,"Unexpected browser exception"
-                  print("PASS live browser "+role,flush=True)
-                  page.evaluate("()=>logout()")
-                  page.locator("#login-user").wait_for(timeout=20000)
-                  context.close()
-              browser.close()
-          print("PASS all configured accounts and five roles",flush=True)
-          PY
+        run: python tests/live_release_smoke.py
