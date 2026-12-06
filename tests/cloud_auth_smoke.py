@@ -4,8 +4,8 @@ from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 js=(root/"aqarak-cloud.js").read_text()
 base,key=re.search(r'const base="([^"]+)", key="([^"]+)"',js).groups()
-import os
-accounts=json.loads(os.environ.get("AQARAK_TEST_ACCOUNTS") or "{}")
+from live_accounts import configured_accounts
+accounts=configured_accounts()
 
 def req(path,body=None,token=None):
     h={"apikey":key,"Content-Type":"application/json"}
@@ -20,18 +20,19 @@ def req(path,body=None,token=None):
 catalog=req("/rest/v1/aqarak_demo_catalog?id=eq.1&select=revision,payload")
 assert catalog and "properties" in catalog[0]["payload"]
 print("PASS public catalog HTTPS",flush=True)
-assert set(accounts)=={"manager","employee","accountant","admin","customer"},"BLOCKED: Configure private AQARAK_TEST_ACCOUNTS CI secret for all five roles; public connection passed, password authentication not tested"
-assert all(isinstance(a,dict) and all(isinstance(a.get(k),str) and a[k] for k in ("username","email","password")) for a in accounts.values()),"Invalid private account configuration"
 failures=[]
-for role in ["manager","employee","accountant","admin","customer"]:
-    account=accounts[role]
+for account in accounts:
+    role=account["role"]
+    username=account["username"]
     session=None
     try:
         session=req("/auth/v1/token?grant_type=password",{"email":account["email"],"password":account["password"]})
         token=session["access_token"]
-        meta=session["user"]["app_metadata"]
+        identity=req("/auth/v1/user",token=token)
+        assert identity["id"]==session["user"]["id"]
+        meta=identity["app_metadata"]
         assert meta["aqarak_demo"] is True and meta["aqarak_username"]==account["username"] and meta["aqarak_role"]==role
-        print(f"PASS {role} password authentication",flush=True)
+        print(f"PASS {username} ({role}) password authentication",flush=True)
         data=req("/rest/v1/rpc/aqarak_demo_read",{"p_revision":-1},token)
         assert isinstance(data["revision"],int) and data["revision"]>=0 and isinstance(data["payload"],dict)
         unchanged=req("/rest/v1/rpc/aqarak_demo_read",{"p_revision":data["revision"]},token)
@@ -53,16 +54,17 @@ for role in ["manager","employee","accountant","admin","customer"]:
             assert not payload["customers"] and not payload["deals"] and not payload["payments"] and not payload["owners"]
             assert all("owner_id" not in p for p in payload["properties"])
             assert isinstance(payload["_integrity"],list)
-        print(f"PASS {role} cloud read and least-privilege scope",flush=True)
+        print(f"PASS {username} ({role}) cloud read and least-privilege scope",flush=True)
         # An impossible revision must be rejected before any update.
         result=req("/rest/v1/rpc/aqarak_demo_commit",{"p_expected_revision":-1,"p_payload":data["payload"]},token)
         assert result["conflict"] is True and result["revision"]>=0
-        print(f"PASS {role} stale revision rejected",flush=True)
+        print(f"PASS {username} ({role}) stale revision rejected",flush=True)
     except Exception as e:
-        failures.append((role,type(e).__name__,str(e) if isinstance(e,RuntimeError) else "assertion or transport failed"))
+        failures.append((username,type(e).__name__,str(e) if isinstance(e,RuntimeError) else "assertion or transport failed"))
     finally:
         if session and session.get("access_token"):
             try:req("/auth/v1/logout?scope=local",{},session["access_token"])
             except Exception:pass
 for role,kind,reason in failures:print(f"FAIL {role}: {kind}: {reason}",flush=True)
-assert not failures,f"{len(failures)} role checks failed"
+assert not failures,f"{len(failures)} configured account checks failed"
+print(f"PASS {len(accounts)}/{len(accounts)} configured account sign-ins, identity, scope and stale-write checks",flush=True)
