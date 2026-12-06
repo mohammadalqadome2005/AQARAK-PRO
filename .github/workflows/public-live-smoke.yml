@@ -74,7 +74,9 @@ jobs:
                   page.locator(".browse").click()
                   page.locator(".v3-store-filters").wait_for(timeout=30000)
                   assert page.locator("#publicgrid .property").count()>0
-                  assert page.locator("#publicgrid .photo img").evaluate_all("(els)=>new Set(els.map(e=>e.src)).size===els.length")
+                  page.locator("#publicgrid .photo img").evaluate_all("(els)=>els.forEach(e=>e.loading='eager')")
+                  page.wait_for_function("""()=>[...document.querySelectorAll('#publicgrid .photo img')].every(e=>e.complete&&e.naturalWidth>0&&!e.src.startsWith('data:image/svg'))""",timeout=30000)
+                  assert page.locator("#publicgrid .photo img").evaluate_all("""els=>els.every(e=>{const p=by('properties',Number(e.dataset.propertyId));if(!p)return false;const c=aqCategoryPhoto(p);return e.src.startsWith('data:image/')||e.src.includes(c.source.split('?')[0])||e.src.endsWith(c.backup.file)})"""),"Property photo must match its category or uploaded photograph"
                   assert page.evaluate("Object.keys(aqPhotoIndex).length>0")
                   page.wait_for_function("""()=>{const bar=document.querySelector('#aq-compare-bar'),head=document.querySelector('.store-results'),card=document.querySelector('#publicgrid .property');return bar&&head&&card&&bar.parentElement===head&&bar.getBoundingClientRect().bottom<=card.getBoundingClientRect().top+2&&getComputedStyle(bar).backgroundColor==='rgb(39, 35, 39)'&&getComputedStyle(bar.querySelector('button:not(.secondary)')).backgroundColor==='rgb(240, 75, 20)'&&bar.querySelector('button:not(.secondary)').disabled}""")
                   assert page.locator("#aq-compare-bar").count()==1

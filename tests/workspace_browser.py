@@ -117,7 +117,18 @@ def assert_export_formats(page, role):
   assert report.is_visible()
   assert report.locator("thead th").count()==len(d["columns"])
   assert report.locator("tbody tr").count()==max(1,expected)
+  assert report.locator("colgroup col").count()==len(d["columns"])
+  assert report.evaluate("""e=>{const t=e.querySelector('table'),cs=[...t.querySelectorAll('col')];return e.getBoundingClientRect().width>=1120&&Math.abs(cs.reduce((n,c)=>n+parseFloat(c.style.width),0)-100)<.1&&cs.some(c=>parseFloat(c.style.width)>15)}""")
+  assert report.locator("td[data-kind=money],td[data-kind=date],td[data-kind=integer]").evaluate_all("""els=>els.every(e=>getComputedStyle(e).whiteSpace==='nowrap'&&getComputedStyle(e).wordBreak==='normal'&&e.scrollWidth<=e.clientWidth+2)""")
+  assert report.locator("td[data-kind=text]").evaluate_all("""els=>els.every(e=>getComputedStyle(e).overflowWrap==='normal'&&getComputedStyle(e).wordBreak==='normal')""")
+  page.emulate_media(media="print")
+  assert report.locator("thead").evaluate("e=>getComputedStyle(e).display==='table-header-group'")
+  assert report.evaluate("""e=>getComputedStyle(e).minWidth==='0px'&&document.querySelector('#aq-export-page-size').sheet.cssRules[0].style.size==='a4 landscape'""")
   pdf=page.pdf(prefer_css_page_size=True,print_background=True)
+  page.emulate_media(media="screen")
+  dimensions=re.findall(rb"/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]",pdf)
+  assert dimensions and all(float(w)>float(h) for w,h in dimensions),("Every PDF page must be landscape",dimensions)
+  assert page.locator(".aq-export-tools").is_visible()
   assert pdf.startswith(b"%PDF-") and len(pdf)>3000
   if expected>80:
    assert len(re.findall(rb"/Type\s*/Page\b",pdf))>1,"Long report PDF lost pagination"
@@ -533,6 +544,16 @@ with sync_playwright() as p:
    assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--v3-surface').trim()==='#344854'")
    if width==1440 and role in ["manager","accountant"]:
     assert_export_formats(page,role)
+   elif width==390 and role=="manager":
+    page.evaluate("go('finance')")
+    page.locator("[data-export-kind=finance][data-export-format=pdf]").click()
+    assert page.locator(".aq-export-tools").is_visible()
+    assert page.locator(".aq-export-viewport").evaluate("e=>e.scrollWidth>e.clientWidth")
+    assert page.locator(".aq-export-report").evaluate("e=>e.getBoundingClientRect().width>=1120")
+    assert page.locator(".aq-export-report td[data-kind=money]").evaluate_all("els=>els.every(e=>getComputedStyle(e).whiteSpace==='nowrap')")
+    page.screenshot(path=str(screens/"finance-pdf-mobile-preview.png"),animations="disabled")
+    page.locator("#modal").evaluate("e=>e.close()")
+    print("PASS mobile PDF preview scrolls without crushed columns",flush=True)
    elif width==1440:
     assert page.evaluate("""()=>{try{aqExportData('finance');return false}catch{return true}}""")
    assert not errors,(role,width,errors)
