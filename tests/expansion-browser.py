@@ -72,6 +72,13 @@ with sync_playwright() as p:
             page.locator("#aq-general-send").click()
             expect(page.locator("#aq-general-history")).to_contain_text("Fixture model answer")
             assert page.evaluate("window.fixtureAIRequest.consent===true && window.fixtureAIRequest.messages[0].content==='مرحبا'")
+        if role=="manager":
+            page.locator("#modal").evaluate("el=>{if(el.open)el.close()}")
+            page.evaluate("go('home');document.documentElement.lang='en'")
+            page.locator("[data-expansion-entry] button").click()
+            expect(page.locator("#modal h2")).to_have_text("Projects, contracts & installments")
+            expect(page.locator("#modal").get_by_text("Contract value",exact=True)).to_be_visible()
+            print("PASS English expansion labels",flush=True)
         print("PASS isolated expansion browser:", role, flush=True)
         context.close()
     browser.close()

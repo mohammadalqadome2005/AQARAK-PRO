@@ -35,11 +35,11 @@
 (function(){
  if(typeof window==='undefined')return;
  const A=window.AqExpansion;
- const {esc:E,format:F}=A;
- const kind=k=>({sale:'بيع',rent:'إيجار',investment:'استثمار'}[k]||k);
- const propertyState=k=>({available:'متاح',reserved:'محجوز',sold:'مباع',rented:'مؤجر',archived:'مؤرشف'}[k]||k);
+ const {esc:E}=A;const T=(ar,en)=>document.documentElement.lang==='en'?en:ar;const F=n=>new Intl.NumberFormat(T('ar-JO','en-JO'),{style:'currency',currency:'JOD',minimumFractionDigits:3}).format(Number(n));const translateState=v=>({'مؤرشف':'Archived','منتهي':'Expired','مكتمل السداد':'Fully paid','نشط':'Active'}[v]||v);const localize=()=>{if(document.documentElement.lang==='en'){const a=modal.querySelector('#aq-form > .aq-actions');if(a){a.firstElementChild.textContent=a.children.length===2?'Save':'Close';if(a.children.length===2)a.lastElementChild.textContent='Cancel'}}};
+ const kind=k=>({sale:T('بيع','Sale'),rent:T('إيجار','Rent'),investment:T('استثمار','Investment')}[k]||k);
+ const propertyState=k=>({available:T('متاح','Available'),reserved:T('محجوز','Reserved'),sold:T('مباع','Sold'),rented:T('مؤجر','Rented'),archived:T('مؤرشف','Archived')}[k]||k);
  const button=(label,action,cls='secondary')=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.onclick=action;return b};
- const title='المشاريع والعقود والأقساط';
+ const title=()=>T('المشاريع والعقود والأقساط','Projects, contracts & installments');
  const today=()=>{const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Amman',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));return parts.year+'-'+parts.month+'-'+parts.day};
  function option(id,label){return '<option value="'+E(id)+'">'+E(label)+'</option>'}
  function input(name,label,type='text',value='',extra=''){return '<label>'+E(label)+'<input name="'+E(name)+'" type="'+type+'" value="'+E(value)+'" required '+extra+'></label>'}
@@ -51,66 +51,66 @@
  function editor(label,html,action,dataMapper){
   aqShow(label,html,async(data,form)=>{
    await aqCloud.expansionWrite(action,dataMapper?dataMapper(data,form):data);
-  });
+  });localize();
  }
  function contractForm(contracts){
   const available=db.deals.filter(d=>!contracts.some(c=>Number(c.deal_id)===Number(d.id)));
-  if(!available.length)return aqShow('إنشاء خطة عقد','<p>لا توجد صفقات بدون خطة عقد.</p>');
-  editor('إنشاء خطة عقد من صفقة مسجلة',
-   '<p>لا تسجل الدفعة الأولى تلقائيًا كمقبوضات. جميع الدفعات تسجل بعد استلامها فعليًا.</p>'+
-   select('deal_id','الصفقة',available.map(d=>option(d.id,'#'+d.id+' · '+d.title+' · '+kind(d.kind)+' · '+F(d.amount))).join(''))+
-   select('kind','نوع العقد',option('sale','بيع')+option('rent','إيجار')+option('investment','استثمار (صفقة بيع)'))+
-   '<label>إجمالي عقد الإيجار (ليس القيمة الشهرية؛ اتركه فارغًا للبيع)<input name="rental_total" type="number" min="0.001" step="0.001"></label>'+
-   input('down_payment','الدفعة الأولى المخططة','number','0','min="0" step="0.001"')+
-   input('count','الأقساط بعد الدفعة الأولى','number','12','min="0" max="120" step="1"')+
-   select('months','التكرار',option(1,'شهري')+option(3,'ربع سنوي')+option(12,'سنوي'))+
-   input('first_due','تاريخ أول قسط بعد الدفعة الأولى','date',today()),'contract_create');
+  if(!available.length)return aqShow(T('إنشاء خطة عقد','Create contract plan'),'<p>'+T('لا توجد صفقات بدون خطة عقد.','No deals without a contract plan.')+'</p>');
+  editor(T('إنشاء خطة عقد من صفقة مسجلة','Create a contract plan from an existing deal'),
+   '<p>'+T('لا تسجل الدفعة الأولى تلقائيًا كمقبوضات. جميع الدفعات تسجل بعد استلامها فعليًا.','The down payment is not collected automatically. Record payments only when actually received.')+'</p>'+
+   select('deal_id',T('الصفقة','Deal'),available.map(d=>option(d.id,'#'+d.id+' · '+d.title+' · '+kind(d.kind)+' · '+F(d.amount))).join(''))+
+   select('kind',T('نوع العقد','Contract type'),option('sale',T('بيع','Sale'))+option('rent',T('إيجار','Rent'))+option('investment',T('استثمار (صفقة بيع)','Investment (sale deal)')))+
+   '<label>'+T('إجمالي عقد الإيجار (ليس القيمة الشهرية؛ اتركه فارغًا للبيع)','Total rent contract value (not monthly rent; leave blank for sale)')+'<input name="rental_total" type="number" min="0.001" step="0.001"></label>'+
+   input('down_payment',T('الدفعة الأولى المخططة','Planned down payment'),'number','0','min="0" step="0.001"')+
+   input('count',T('الأقساط بعد الدفعة الأولى','Installments after down payment'),'number','12','min="0" max="120" step="1"')+
+   select('months',T('التكرار','Frequency'),option(1,T('شهري','Monthly'))+option(3,T('ربع سنوي','Quarterly'))+option(12,T('سنوي','Yearly')))+
+   input('first_due',T('تاريخ أول قسط بعد الدفعة الأولى','First installment due date'),'date',today()),'contract_create');
  }
- function projectForm(){editor('مشروع عقاري',input('name','اسم المشروع','text','','maxlength="120"')+input('location','الموقع','text','','maxlength="160"')+input('developer','المطور العقاري','text','','maxlength="120"'),'project_create')}
+ function projectForm(){editor(T('مشروع عقاري','Real estate project'),input('name',T('اسم المشروع','Project name'),'text','','maxlength="120"')+input('location',T('الموقع','Location'),'text','','maxlength="160"')+input('developer',T('المطور العقاري','Developer'),'text','','maxlength="120"'),'project_create')}
  function linkForm(projects){
   const linked=new Set(projects.flatMap(p=>p.units.map(u=>Number(u.id))));
   const props=db.properties.filter(p=>!linked.has(Number(p.id)));
-  if(!projects.length||!props.length)return aqShow('ربط وحدة','<p>أنشئ مشروعًا أولًا وتأكد من توفر عقارات غير مرتبطة.</p>');
-  editor('ربط عقار موجود بمشروع',select('project_id','المشروع',projects.map(p=>option(p.id,p.name)).join(''))+select('property_id','العقار',props.map(p=>option(p.id,'#'+p.id+' · '+p.title)).join('')),'unit_link');
+  if(!projects.length||!props.length)return aqShow(T('ربط وحدة','Link unit'),'<p>'+T('أنشئ مشروعًا أولًا وتأكد من توفر عقارات غير مرتبطة.','Create a project and ensure unlinked properties are available.')+'</p>');
+  editor(T('ربط عقار موجود بمشروع','Link existing property to a project'),select('project_id',T('المشروع','Project'),projects.map(p=>option(p.id,p.name)).join(''))+select('property_id',T('العقار','Property'),props.map(p=>option(p.id,'#'+p.id+' · '+p.title)).join('')),'unit_link');
  }
  function recordPayment(i){
   const request_id=crypto.randomUUID();
   const remaining=(A.fils(i.amount)-A.fils(i.paid))/1000;
-  editor('تسجيل دفعة فعلية', '<p>المبلغ المتبقي: '+E(F(remaining))+'</p>'+input('amount','المبلغ المقبوض','number',remaining,'min="0.001" max="'+remaining+'" step="0.001"')+'<p>لا يغطي هذا السند عمولة المكتب. عند انقطاع الاتصال أعد المحاولة من النافذة نفسها.</p>','payment_record',(d,form)=>{
+  editor(T('تسجيل دفعة فعلية','Record actual payment'), '<p>'+T('المبلغ المتبقي: ','Outstanding amount: ')+E(F(remaining))+'</p>'+input('amount',T('المبلغ المقبوض','Collected amount'),'number',remaining,'min="0.001" max="'+remaining+'" step="0.001"')+'<p>'+T('لا يغطي هذا السند عمولة المكتب. عند انقطاع الاتصال أعد المحاولة من النافذة نفسها.','This receipt excludes office commission. Retry in the same dialog if disconnected.')+'</p>','payment_record',(d,form)=>{
    // Retry the exact same payload with the same UUID if confirmation is lost.
    const field=form.elements.amount;if(field.dataset.attempt!=='1'){field.dataset.attempt='1';field.readOnly=true}
    return {installment_id:i.id,amount:d.amount,request_id};
   });
  }
- function archive(c){editor('أرشفة عقد','<p>سيبقى العقد وسجل الدفعات محفوظين. لن يسمح بتسجيل دفعات جديدة بعد الأرشفة.</p>','contract_archive',()=>({contract_id:c.id}))}
- function receipt(c,t){aqDoc('سند تحصيل قسط #'+t.id,'<p>العقد: '+E(c.id)+' · '+E(c.title)+'</p><p>المقبوض: '+E(F(t.amount))+'</p><p>التسجيل: '+E(t.recorded_at)+'</p><p>سند مستقل عن عمولة المكتب.</p>')}
- function printContract(c){aqDoc('ملخص عقد '+kind(c.kind)+' #'+c.id,'<p>مرجع الصفقة: '+E(c.deal_id)+' · '+E(c.title)+'</p><p>القيمة: '+E(F(c.total))+'</p><p>بداية العقد: '+E(c.start_date)+' · النهاية: '+E(c.end_date||'—')+'</p><h3>خطة السداد</h3>'+c.installments.map(i=>'<p>'+E(i.due_date)+' · '+E(F(i.amount))+' · محصل '+E(F(i.paid))+'</p>').join(''))}
+ function archive(c){editor(T('أرشفة عقد','Archive contract'),'<p>'+T('سيبقى العقد وسجل الدفعات محفوظين. لن يسمح بتسجيل دفعات جديدة بعد الأرشفة.','The contract and payment history remain stored. New receipts are blocked after archiving.')+'</p>','contract_archive',()=>({contract_id:c.id}))}
+ function receipt(c,t){aqDoc(T('سند تحصيل قسط #','Installment receipt #')+t.id,'<p>'+T('العقد: ','Contract: ')+E(c.id)+' · '+E(c.title)+'</p><p>'+T('المقبوض: ','Collected: ')+E(F(t.amount))+'</p><p>'+T('التسجيل: ','Recorded: ')+E(t.recorded_at)+'</p><p>'+T('سند مستقل عن عمولة المكتب.','Receipt excludes office commission.')+'</p>')}
+ function printContract(c){aqDoc(T('ملخص عقد ','Contract summary ')+kind(c.kind)+' #'+c.id,'<p>'+T('مرجع الصفقة: ','Deal reference: ')+E(c.deal_id)+' · '+E(c.title)+'</p><p>'+T('القيمة: ','Value: ')+E(F(c.total))+'</p><p>'+T('بداية العقد: ','Contract start: ')+E(c.start_date)+' · '+T('النهاية: ','End: ')+E(c.end_date||'—')+'</p><h3>'+T('خطة السداد','Payment plan')+'</h3>'+c.installments.map(i=>'<p>'+E(i.due_date)+' · '+E(F(i.amount))+' · '+T('محصل ','Collected ')+E(F(i.paid))+'</p>').join(''))}
  function renderPanel(data,user){
   const r=user.role, s=A.summary(data.contracts,today());
-  aqShow(title,'<p>دفعات قيمة العقار منفصلة عن عمولات الوساطة والمصاريف الحالية.</p><div class="grid home-metrics">'+[['قيمة العقود',s.total],['المحصل',s.paid],['المتبقي',s.remaining],['المتأخر',s.overdue],['المحفظة الاستثمارية',s.investment],['محصل الاستثمار',s.investmentPaid]].map(([k,v])=>'<div class="card"><b>'+E(k)+'</b><p>'+E(F(v))+'</p></div>').join('')+'</div><div id="aqarak-expansion-content"></div>');
-  const host=document.getElementById('aqarak-expansion-content');
-  if(A.canManage(r))addActions(host,[['+ مشروع',projectForm],['ربط وحدة',()=>linkForm(data.projects)],['+ خطة عقد',()=>contractForm(data.contracts)]]);
+  aqShow(title(),'<p>'+T('دفعات قيمة العقار منفصلة عن عمولات الوساطة والمصاريف الحالية.','Principal receipts are separate from brokerage commissions and existing expenses.')+'</p><div class="grid home-metrics">'+[[T('قيمة العقود','Contract value'),s.total],[T('المحصل','Collected'),s.paid],[T('المتبقي','Outstanding'),s.remaining],[T('المتأخر','Overdue'),s.overdue],[T('المحفظة الاستثمارية','Investment portfolio'),s.investment],[T('محصل الاستثمار','Investment receipts'),s.investmentPaid]].map(([k,v])=>'<div class="card"><b>'+E(k)+'</b><p>'+E(F(v))+'</p></div>').join('')+'</div><div id="aqarak-expansion-content"></div>');
+  localize();const host=document.getElementById('aqarak-expansion-content');
+  if(A.canManage(r))addActions(host,[[T('+ مشروع','+ Project'),projectForm],[T('ربط وحدة','Link unit'),()=>linkForm(data.projects)],[T('+ خطة عقد','+ Contract plan'),()=>contractForm(data.contracts)]]);
   if(data.projects.length){
-   const h=document.createElement('h3');h.textContent='المشاريع والوحدات';host.append(h);
+   const h=document.createElement('h3');h.textContent=T('المشاريع والوحدات','Projects & units');host.append(h);
    for(const p of data.projects){
     const box=document.createElement('div');box.className='card';
-    box.innerHTML='<h3>'+E(p.name)+'</h3><p>'+E(p.location)+' · '+E(p.developer)+'</p><p>'+p.units.length+' وحدة</p>'+p.units.map(u=>'<p>'+E(u.title)+' · '+E(propertyState(u.status))+' · '+E(F(u.price))+'</p>').join('');host.append(box);
+    box.innerHTML='<h3>'+E(p.name)+'</h3><p>'+E(p.location)+' · '+E(p.developer)+'</p><p>'+p.units.length+' '+T('وحدة','units')+'</p>'+p.units.map(u=>'<p>'+E(u.title)+' · '+E(propertyState(u.status))+' · '+E(F(u.price))+'</p>').join('');host.append(box);
    }
   }
-  const h=document.createElement('h3');h.textContent='العقود والاستثمارات';host.append(h);
-  if(!data.contracts.length){const empty=document.createElement('p');empty.textContent='لا توجد عقود ذات خطة سداد في نطاق حسابك.';host.append(empty)}
+  const h=document.createElement('h3');h.textContent=T('العقود والاستثمارات','Contracts & investments');host.append(h);
+  if(!data.contracts.length){const empty=document.createElement('p');empty.textContent=T('لا توجد عقود ذات خطة سداد في نطاق حسابك.','No contract plans in your account scope.');host.append(empty)}
   for(const c of data.contracts){
    const box=document.createElement('details');box.className='card';const cs=A.summary([c],today());
-   box.innerHTML='<summary>'+E('#'+c.id+' · '+c.title+' · '+kind(c.kind))+' · '+E(A.state(c,today()))+'</summary><p>'+E(F(cs.total))+' · المتبقي '+E(F(cs.remaining))+'</p><p>بداية '+E(c.start_date)+' · نهاية '+E(c.end_date||'—')+'</p>';
-   const actions=[['ملخص العقد / PDF',()=>printContract(c)]];
-   if(A.canManage(r)&&!c.archived_at&&cs.remaining===0&&(!c.end_date||c.end_date<=today()))actions.push(['أرشفة',()=>archive(c)]);
+   box.innerHTML='<summary>'+E('#'+c.id+' · '+c.title+' · '+kind(c.kind))+' · '+E(T(A.state(c,today()),translateState(A.state(c,today()))))+'</summary><p>'+E(F(cs.total))+' · '+T('المتبقي','Outstanding')+' '+E(F(cs.remaining))+'</p><p>'+T('بداية ','Start ')+E(c.start_date)+' · '+T('نهاية','End')+' '+E(c.end_date||'—')+'</p>';
+   const actions=[[T('ملخص العقد / PDF','Contract summary / PDF'),()=>printContract(c)]];
+   if(A.canManage(r)&&!c.archived_at&&cs.remaining===0&&(!c.end_date||c.end_date<=today()))actions.push([T('أرشفة','Archive'),()=>archive(c)]);
    addActions(box,actions);
    for(const i of c.installments){
     const x=document.createElement('div');x.className='card';
     const balance=(A.fils(i.amount)-A.fils(i.paid))/1000;
-    x.innerHTML='<p><b>'+E(i.sequence===0?'دفعة أولى':'قسط '+i.sequence)+'</b> · '+E(i.due_date)+' · '+E(F(i.amount))+'</p><p>محصل '+E(F(i.paid))+' · '+E(balance<=0?'مدفوع':i.due_date<today()?'متأخر':'غير مكتمل')+'</p>';
-    if(A.canPay(r)&&balance>0&&!c.archived_at)x.append(button('تسجيل دفعة',()=>recordPayment(i)));
-    for(const t of i.receipts)x.append(button('سند #'+t.id+' · '+F(t.amount),()=>receipt(c,t)));
+    x.innerHTML='<p><b>'+E(i.sequence===0?T('دفعة أولى','Down payment'):T('قسط','Installment')+' '+i.sequence)+'</b> · '+E(i.due_date)+' · '+E(F(i.amount))+'</p><p>'+T('محصل ','Collected ')+E(F(i.paid))+' · '+E(balance<=0?T('مدفوع','Paid'):i.due_date<today()?T('متأخر','Overdue'):T('غير مكتمل','Outstanding'))+'</p>';
+    if(A.canPay(r)&&balance>0&&!c.archived_at)x.append(button(T('تسجيل دفعة','Record payment'),()=>recordPayment(i)));
+    for(const t of i.receipts)x.append(button(T('سند #','Receipt #')+t.id+' · '+F(t.amount),()=>receipt(c,t)));
     box.append(x);
    }
    host.append(box);
@@ -121,9 +121,9 @@
   try{
    const data=await aqCloud.expansionRead();
    if(current()?.username!==user.username||current()?.role!==user.role)return;
-   if(!Array.isArray(data?.contracts)||!Array.isArray(data?.projects))throw Error('استجابة غير صالحة');
+   if(!Array.isArray(data?.contracts)||!Array.isArray(data?.projects))throw Error(T('استجابة غير صالحة','Invalid response'));
    renderPanel(data,user);
-  }catch(e){if(current()?.username===user.username)aqShow(title,'<p role="alert">تعذر تحميل الوحدة: '+E(e.message)+'</p>')}
+  }catch(e){if(current()?.username===user.username)aqShow(title(),'<p role="alert">'+T('تعذر تحميل الوحدة: ','Unable to load module: ')+E(e.message)+'</p>')}
  }
  function attach(container,label){
   if(!container||!A.roleAllowed(current()?.role)||container.querySelector('[data-expansion-entry]'))return;
@@ -131,7 +131,7 @@
   section.append(button(label,open));container.prepend(section);
  }
  const oldRender=render;
- render=function(...args){const result=oldRender(...args);if(['home','contracts','properties','finance','analytics'].includes(page))attach(document.querySelector('#main'),title);return result};
+ render=function(...args){const result=oldRender(...args);if(['home','contracts','properties','finance','analytics'].includes(page))attach(document.querySelector('#main'),title());return result};
  const oldPublic=publicView;
- publicView=function(...args){const result=oldPublic(...args);if(current()?.role==='customer')attach(document.querySelector('.storefront main'),'محفظتي وعقودي وأقساطي');return result};
+ publicView=function(...args){const result=oldPublic(...args);if(current()?.role==='customer')attach(document.querySelector('.storefront main'),T('محفظتي وعقودي وأقساطي','My portfolio, contracts & installments'));return result};
 })();
