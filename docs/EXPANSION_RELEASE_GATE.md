@@ -19,7 +19,7 @@ The existing feature branch is the only branch being changed. The existing five 
 
 ## Known boundaries
 - Project reservation states are separate requests, not an atomic lock against sale/rent through the legacy pipeline. Approvals need reconciliation before live release.
-- Reminder generation is triggered by opening the authenticated communication center. The opt-in browser push subscription, private queue, generic service worker message and server sender are implemented but disabled until staging VAPID configuration and a secure scheduler are configured and actual delivery tested. Native APNs/FCM background integration remains incomplete.
+- Reminder generation is triggered by opening the authenticated communication center. A server-only scheduled generator for due installments, expiring contracts, active campaigns and a feature-gated new-listing trigger have been implemented and remain disabled by default. The opt-in browser push subscription, private queue, generic service worker message and server sender are implemented but disabled until staging VAPID configuration and a secure scheduler are configured and actual delivery tested. Native APNs/FCM background integration remains incomplete.
 - Attachment storage is 1 MiB per object in private PostgreSQL tables with restricted MIME types, not general unrestricted storage. Full file format support and malware processing are not yet implemented.
 - Office scoping fails closed if more than one office is detected by the existing legacy data schema; multi-office expansion requires additional approved identity modeling.
 - No full production backup or production restoration has been performed.

@@ -9,6 +9,7 @@ Deno.serve(async req=>{
  if(Deno.env.get('AQARAK_PUSH_ENABLED')!=='true'||!pub||!priv||!subject||!base||!service)return json(503,{message:'Push disabled'});
  const rpc=async(name:string,body:unknown)=>{const r=await fetch(base+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('RPC failed');return r.json().catch(()=>null)};
  try {
+  await rpc('aqarak_scheduled_notices',{});
   const batch=await rpc('aqarak_push_claim',{});
   if(!Array.isArray(batch)||batch.length>10)return json(502,{message:'Invalid queue'});
   let sent=0,failed=0;
