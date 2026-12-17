@@ -14,7 +14,9 @@ core=sum((root/name).stat().st_size for name in files)
 expansion=sum((root/name).stat().st_size for name in ["assets/expansion-phase1.js","assets/general-ai.js"])
 assert core<481*1024,("core code budget including integration bridge",core)
 assert expansion<16*1024,("expansion code budget",expansion)
-total=core+expansion
+workspace=sum((root/name).stat().st_size for name in ["assets/workspace-entry.js","assets/workspace-ops.js"])
+assert workspace<24*1024,("workspace code budget",workspace)
+total=core+expansion+workspace
 print(f"PERF app code uncompressed {total} bytes (core {core}, expansion {expansion})",flush=True)
 with sync_playwright() as p:
  browser=p.chromium.launch()
@@ -32,7 +34,7 @@ with sync_playwright() as p:
   assert ms<5000,("public shell budget",width,ms)
   print(f"PERF public shell {width}x{height}: {ms}ms",flush=True)
   page.wait_for_function("navigator.serviceWorker.controller!==null",timeout=30000)
-  cached=page.evaluate("""async()=>{const keys=await caches.keys();const k=keys.find(x=>x.startsWith('aqarak-pro-pages-v54:'));if(!k)return false;const c=await caches.open(k);return Boolean(await c.match('./assets/v7-experience.css')&&await c.match('./assets/v7-experience.js')&&await c.match('./index.html')&&await c.match('./assets/brand/login-scene.webp')&&await c.match('./assets/brand/logo-full.webp')&&await c.match('./assets/brand/reference.css?v=52')&&await c.match('./assets/logo-mark.svg')&&await c.match('./assets/expansion-phase1.js')&&await c.match('./assets/general-ai.js'))}""")
+  cached=page.evaluate("""async()=>{const keys=await caches.keys();const k=keys.find(x=>x.startsWith('aqarak-pro-pages-v55:'));if(!k)return false;const c=await caches.open(k);return Boolean(await c.match('./assets/v7-experience.css')&&await c.match('./assets/v7-experience.js')&&await c.match('./index.html')&&await c.match('./assets/brand/login-scene.webp')&&await c.match('./assets/brand/logo-full.webp')&&await c.match('./assets/brand/reference.css?v=52')&&await c.match('./assets/logo-mark.svg')&&await c.match('./assets/expansion-phase1.js')&&await c.match('./assets/general-ai.js')&&await c.match('./assets/workspace-entry.js')&&await c.match('./assets/workspace-ops.js'))}""")
   assert cached,"V7 core assets not cached"
   assert page.evaluate("db.accounts.length===0 && db.customers.length===0 && db.deals.length===0 && db.payments.length===0")
   context.set_offline(True)

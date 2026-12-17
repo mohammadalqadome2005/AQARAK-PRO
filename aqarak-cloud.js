@@ -99,7 +99,7 @@ const AqarakCloud = (() => {
  }finally{signingOut=false}
  }
  async function discard(){if(running||pulling)throw Error("انتظر انتهاء العملية");const previous=queued,wasConflict=conflict;queued=null;conflict=false;try{if(!await pull(true))throw Error("تعذر استعادة البيانات")}catch(e){queued=previous;conflict=wasConflict;status(conflict?"conflict":"error","لم تتم الاستعادة؛ تغييراتك ما زالت محفوظة مؤقتًا.");throw e}}
- return {generalAI:async data=>request("/functions/v1/aqarak-general-ai",{body:data,access:await fresh()}),expansionRead:()=>rpc("aqarak_expansion_read",{}),expansionWrite:async(action,data)=>{await flush();return rpc("aqarak_expansion_write",{p_action:action,p_data:data})},login,register,inviteStaff,restore,catalog,changed,flush,pull,logout,discard,pending:()=>queued?.next||null,hasPending:()=>!!(queued||running||conflict),isSignedIn:()=>!!session,revision:()=>revision};
+ return {workspaceRead:()=>rpc("aqarak_workspace_read",{}),workspaceWrite:async(action,data)=>{await flush();return rpc("aqarak_workspace_write",{p_action:action,p_data:data})},workspaceDocument:id=>rpc("aqarak_workspace_document",{p_id:id}),generalAI:async data=>request("/functions/v1/aqarak-general-ai",{body:data,access:await fresh()}),expansionRead:()=>rpc("aqarak_expansion_read",{}),expansionWrite:async(action,data)=>{await flush();return rpc("aqarak_expansion_write",{p_action:action,p_data:data})},login,register,inviteStaff,restore,catalog,changed,flush,pull,logout,discard,pending:()=>queued?.next||null,hasPending:()=>!!(queued||running||conflict),isSignedIn:()=>!!session,revision:()=>revision};
  }
  return {make,canon,payload};
 })();

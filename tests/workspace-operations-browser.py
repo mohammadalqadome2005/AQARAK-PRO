@@ -1,0 +1,79 @@
+"""Browser to disposable PostgreSQL: real RPCs, fixture authentication only."""
+import ast,json,os,re,threading
+from pathlib import Path
+from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+from playwright.sync_api import sync_playwright,expect
+import psycopg
+from psycopg.types.json import Jsonb
+assert os.environ.get("AQ_FIXTURE_DB")=="aqarak_expansion_test"
+root=Path(__file__).resolve().parents[1]
+os.chdir(root)
+identities={"manager":(1,"fixture_manager","manager"),"employee":(2,"fixture_employee","employee"),"accountant":(3,"fixture_accountant","accountant"),"customer":(4,"fixture_customer","customer"),"admin":(5,"fixture_admin","admin"),"other":(6,"fixture_other","customer")}
+class Handler(SimpleHTTPRequestHandler):
+ def do_POST(self):
+  if self.path!="/fixture/rpc": return self.send_error(404)
+  try:
+   data=json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+   with psycopg.connect(host="127.0.0.1",dbname="aqarak_expansion_test",user="postgres",password="fixture-only") as conn:
+    conn.execute("set local role authenticated")
+    conn.execute("select public.fixture_identity(%s,%s,%s)",identities[data["role"]])
+    method=data["method"]
+    if method=="read": query,args="select public.aqarak_workspace_read()",()
+    elif method=="write": query,args="select public.aqarak_workspace_write(%s,%s)",(data["action"],Jsonb(data["data"]))
+    elif method=="document": query,args="select public.aqarak_workspace_document(%s)",(data["id"],)
+    else: raise ValueError("unknown fixture RPC")
+    result=conn.execute(query,args).fetchone()[0]
+   code=200
+  except Exception as ex:
+   code=400;result={"error":str(ex)}
+  body=json.dumps(result).encode();self.send_response(code);self.send_header("Content-Type","application/json");self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body)
+server=ThreadingHTTPServer(("127.0.0.1",0),Handler)
+threading.Thread(target=server.serve_forever,daemon=True).start()
+url=f"http://127.0.0.1:{server.server_port}/"
+fixture=json.loads((root/"tests/synthetic-ui-fixture.json").read_text())
+html,count=re.subn(r"const seed=\{[^\n]*?\};(?=let db=structuredClone)",lambda _:"const seed="+json.dumps(fixture,ensure_ascii=False,separators=(",",":"))+";",(root/"index.html").read_text(),count=1)
+assert count==1
+source=ast.parse((root/"tests/workspace_browser.py").read_text())
+stub=next(ast.literal_eval(n.value) for n in source.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=="stub" for t in n.targets))
+extra="""
+workspaceRead:async()=>fixtureRPC({method:'read'}),
+workspaceWrite:async(action,data)=>fixtureRPC({method:'write',action,data}),
+workspaceDocument:async id=>fixtureRPC({method:'document',id}),
+"""
+stub=stub.replace("restore:async",extra+"restore:async",1)
+# Closure role variable is provided by the existing fixture transport.
+stub=stub.replace("workspaceRead:async()=>fixtureRPC({method:'read'})","workspaceRead:async()=>fixtureRPC({method:'read',role})").replace("fixtureRPC({method:'write',action,data})","fixtureRPC({method:'write',action,data,role})").replace("fixtureRPC({method:'document',id})","fixtureRPC({method:'document',id,role})")
+stub+="\nasync function fixtureRPC(data){const r=await fetch('/fixture/rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw Error(j.error);return j}"
+with sync_playwright() as p:
+ browser=p.chromium.launch()
+ for role in ["manager","accountant","customer","employee","admin"]:
+  context=browser.new_context(viewport={"width":1440,"height":900},service_workers="block",accept_downloads=True)
+  page=context.new_page();page.route("**/aqarak-cloud.js",lambda route:route.fulfill(status=200,content_type="application/javascript",body=stub));page.route("https://**/*",lambda r:r.abort());page.route(url,lambda route:route.fulfill(status=200,content_type="text/html; charset=utf-8",body=html))
+  page.goto(url);page.wait_for_function("typeof aqCloud !== 'undefined' && !aqStarting");page.evaluate("(r)=>aqCloud._testLogin(r)",role)
+  entry=page.locator("[data-workspace-entry] button");dialog=page.locator("#modal")
+  if role=="admin":
+   assert entry.count()==0
+  else:
+   entry.click();expect(dialog.get_by_text("Independent investment",exact=True)).to_be_visible()
+   if role=="manager":
+    dialog.get_by_role("button",name="تعديل المشروع",exact=True).click()
+    dialog.locator("[name=description]").fill("Updated through browser")
+    dialog.get_by_role("button",name="حفظ",exact=True).click()
+    expect(dialog).not_to_be_visible()
+    entry.click();expect(dialog.get_by_text("Updated through browser",exact=False)).to_be_visible()
+    with page.expect_download() as d: dialog.get_by_role("button",name="Excel",exact=True).click()
+    file=d.value.path();assert file.read_bytes()[:2]==b"PK"
+   if role=="accountant":
+    dialog.get_by_role("button",name="تسجيل مقبوض",exact=True).click()
+    dialog.locator("[name=amount]").fill("1.001")
+    dialog.get_by_role("button",name="حفظ",exact=True).click();expect(dialog).not_to_be_visible()
+    entry.click();expect(dialog.get_by_text("Independent investment",exact=True)).to_be_visible()
+    assert page.evaluate("async()=>Number((await aqCloud.workspaceRead()).investments[0].paid)") == 21.124
+   if role=="customer":
+    with page.expect_download() as d: dialog.get_by_role("button",name="fixture.pdf",exact=False).click()
+    assert d.value.path().read_bytes()==b"%PDF-1.4\n"
+    assert dialog.get_by_role("button",name="إرفاق مستند",exact=True).count()==0
+   if role=="employee": assert dialog.get_by_role("button",name="تسجيل مقبوض",exact=True).count()==0
+  print("PASS workspace browser/database:",role,flush=True);context.close()
+ browser.close()
+server.shutdown()
