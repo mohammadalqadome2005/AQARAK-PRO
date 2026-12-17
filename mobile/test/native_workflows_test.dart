@@ -56,7 +56,7 @@ void main(){
     await tester.pumpAndSettle();
     expect(find.text('New campaign'),findsOneWidget);
     expect(find.text('Send announcement'),findsOneWidget);
-    await tester.tap(find.text('New campaign'));await tester.pumpAndSettle();
+    await tester.tap(find.text('New campaign'));await tester.pump();await tester.pump(const Duration(milliseconds:400)); // Busy indicator animates until the modal is dismissed.
     expect(find.text('Enable campaign'),findsOneWidget);
     expect(requests.any((r)=>r['path'].toString().endsWith('aqarak_contact_write')),isFalse);
     await tester.tap(find.text('Cancel'));await tester.pumpAndSettle();
