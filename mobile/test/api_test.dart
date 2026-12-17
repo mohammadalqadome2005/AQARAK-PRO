@@ -39,4 +39,15 @@ void main(){
   api.role='manager';expect((await api.generalAi([{'role':'user','content':'Hello'}]))['answer'],'Fixture response');expect(invoked,true);
  });
 
+ test('streamed answer deltas are delivered, final result verified',()async{
+  final client=MockClient((request)async{
+   expect(jsonDecode(request.body)['stream'],true);
+   return http.Response('{"delta":"4"}\n{"delta":"2"}\n{"answer":"42","source":"general-model"}\n',200,headers:{'content-type':'application/x-ndjson; charset=utf-8'});
+  });
+  final api=AqarakApi(client:client,baseUrl:'https://fixture.invalid',publishableKey:'fixture');
+  api.session={'access_token':'fixture-token','expires_at':DateTime.now().millisecondsSinceEpoch~/1000+3600};
+  api.role='employee';final parts=<String>[];
+  final result=await api.generalAi([{'role':'user','content':'6*7?'}],onChunk:parts.add);
+  expect(parts,['4','2']);expect(result['answer'],'42');
+ });
 }

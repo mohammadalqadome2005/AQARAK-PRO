@@ -9,6 +9,7 @@ const AqarakCloud = (() => {
  const setSession=s=>{session=s;try{s?storage.setItem(sessionKey,JSON.stringify(s)):storage.removeItem(sessionKey)}catch{}};
  async function request(path,{body,access}={}) {
  const response=await fetcher(base+path,{signal:typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function"?AbortSignal.timeout(path.includes('/functions/v1/aqarak-general-ai')?55000:25000):undefined,method:body===undefined?"GET":"POST",headers:{apikey:key,"Content-Type":"application/json",...(access?{Authorization:"Bearer "+access}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ if(response.ok&&body?.stream===true&&path==="/functions/v1/aqarak-general-ai"&&response.headers.get("Content-Type")?.includes("application/x-ndjson"))return response;
  const data=await response.json().catch(()=>null);
  if(!response.ok)throw Object.assign(Error(data?.message||data?.msg||data?.error_description||"تعذر الاتصال بالخادم"),{status:response.status});return data;
  }

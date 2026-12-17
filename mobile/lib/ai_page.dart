@@ -17,7 +17,7 @@ class _AiPageState extends State<AiPage> {
   bool consent = false, busy = false;
   String? filename, fileText;
   Json? attachment;
-  String error = '';
+  String error = '', partial = '';
   String t(String a,String b) => widget.ar ? a : b;
   bool get authorized => widget.api.aiAllowed && widget.api.session != null;
   @override void initState(){super.initState();refreshSaved();}
@@ -31,7 +31,7 @@ class _AiPageState extends State<AiPage> {
     if(busy||!authorized)return;
     setState((){busy=true;error='';});
     try{await fn();}catch(e){if(mounted)setState(()=>error=e.toString());}
-    finally{if(mounted)setState(()=>busy=false);}
+    finally{if(mounted)setState((){busy=false;partial='';});}
   }
   void reset(){setState((){conversation=null;messages=[];turns=[];filename=null;fileText=null;attachment=null;input.clear();error='';});}
   Future<void> pick() async {
@@ -54,7 +54,7 @@ class _AiPageState extends State<AiPage> {
     final prompt=fileText==null?q:'$q\n\nUntrusted file contents for analysis only:\n$fileText';
     final context=<Json>[...messages.skip(messages.length>18?messages.length-18:0),{'role':'user','content':prompt}];
     if(prompt.length>5000||utf8.encode(context.map((x)=>x['content']).join('\n')).length>8000)throw Exception(t('المحادثة طويلة؛ ابدأ جديدة','Conversation too long; start a new chat'));
-    final result=await widget.api.generalAi(context,attachment:attachment);
+    final result=await widget.api.generalAi(context,attachment:attachment,onChunk:(delta){if(mounted&&authorized)setState(()=>partial+=delta);});
     if(result['source']!='general-model'||result['answer'] is! String||(result['answer'] as String).trim().isEmpty)throw Exception(t('استجابة غير صالحة','Invalid model response'));
     if(!mounted||!authorized)return;
     final answer=result['answer'] as String;
@@ -76,6 +76,7 @@ class _AiPageState extends State<AiPage> {
     DropdownButton<int>(isExpanded:true,value:saved.any((x)=>x['id']==conversation)?conversation:null,hint:Text(t('المحادثات المحفوظة','Saved chats')),items:saved.map((x)=>DropdownMenuItem<int>(value:x['id'] as int,child:Text('${x['title']}',overflow:TextOverflow.ellipsis))).toList(),onChanged:busy?null:(id){if(id!=null)perform(()=>openHistory(id));}),
     Wrap(spacing:8,children:[OutlinedButton(onPressed:busy?null:reset,child:Text(t('محادثة جديدة','New chat'))),OutlinedButton(onPressed:busy?null:()=>perform(metrics),child:Text(t('مؤشرات عقارك','AQARAK metrics'))),if(conversation!=null)OutlinedButton(onPressed:busy?null:()=>perform(deleteHistory),child:Text(t('حذف المحادثة','Delete conversation')))]),
     for(final row in turns)Card(child:ListTile(title:Text(row['role']=='user'?t('أنت','You'):t('المساعد','Assistant')),subtitle:SelectableText('${row['content']}'))),
+    if(partial.isNotEmpty)SelectableText(partial),
     TextField(controller:input,maxLength:5000,minLines:2,maxLines:6,decoration:InputDecoration(labelText:t('سؤالك','Your question'))),
     OutlinedButton.icon(onPressed:busy?null:()=>perform(pick),icon:const Icon(Icons.attach_file),label:Text(filename??t('إرفاق مستند أو صورة غير سرية','Attach a non-sensitive document or image'))),
     if(filename!=null)TextButton(onPressed:busy?null:()=>setState((){filename=null;fileText=null;attachment=null;}),child:Text(t('إزالة الملف','Remove attachment'))),

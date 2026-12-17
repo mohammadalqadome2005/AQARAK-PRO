@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const code=stripTypeScriptTypes(readFileSync('supabase/functions/aqarak-general-ai/index.ts','utf8'));
 let handler, allowed=true, quotaAllowed=true, providerRequests=0,upstreamStatus=200,conversions=0,quotaCalls=0;
 const env={SUPABASE_URL:'https://isolated.invalid',SUPABASE_ANON_KEY:'fixture-key'};
-const context={Deno:{env:{get:k=>env[k]},serve:fn=>{handler=fn}},URL,Set,JSON,Response,Request,AbortSignal,TextEncoder,TextDecoder,Uint8Array,atob,Blob,FormData,fetch:async(url,options)=>{
+const context={Deno:{env:{get:k=>env[k]},serve:fn=>{handler=fn}},URL,Set,JSON,Response,Request,AbortSignal,TextEncoder,TextDecoder,Uint8Array,ReadableStream,atob,Blob,FormData,fetch:async(url,options)=>{
  if(String(url).includes('aqarak_ai_permission')){
   assert.equal(options.headers.Authorization,'Bearer fixture-token');
   return new Response(JSON.stringify(allowed),{status:200});
@@ -26,8 +26,9 @@ const context={Deno:{env:{get:k=>env[k]},serve:fn=>{handler=fn}},URL,Set,JSON,Re
  const body=JSON.parse(options.body);
  assert.ok(body.messages[1].content==='مرحبا'||body.messages[1].content.includes('Synthetic PDF total: 30'));
  assert.equal(body.messages[1].role,'user');
- assert.equal(body.model,'@cf/google/gemma-4-26b-a4b-it');assert.equal(body.max_tokens,600);assert.equal(body.stream,false);
+ assert.equal(body.model,'@cf/google/gemma-4-26b-a4b-it');assert.equal(body.max_tokens,600);assert.equal(typeof body.stream,'boolean');
  assert.ok(!JSON.stringify(body).includes('fixture-token'));
+ if(body.stream)return new Response('data: '+JSON.stringify({choices:[{delta:{content:'مر'}}]})+'\n\ndata: '+JSON.stringify({choices:[{delta:{content:'حبًا',reasoning_content:'SECRET_REASONING'},finish_reason:'stop'}],usage:{total_tokens:12}})+'\n\ndata: [DONE]\n\n',{status:200,headers:{'Content-Type':'text/event-stream'}});
  return new Response(JSON.stringify({choices:[{message:{content:'مرحبًا'}}]}),{status:upstreamStatus});
 }};
 vm.runInNewContext(code,context);
@@ -63,5 +64,6 @@ const send=(body,origin='https://aqarak-pro.pages.dev',auth='Bearer fixture-toke
  assert.equal((await send({...question,fileConsent:true,attachment:{...attachment,name:'fixture.exe'}})).status,415);assert.equal(conversions,0);
  const before=quotaCalls,converted=await send({...question,fileConsent:true,attachment});assert.equal(converted.status,200);
  const data=await converted.json();assert.equal(data.file_truncated,false);assert.ok(data.file_context.includes('Synthetic PDF total: 30'));assert.equal(quotaCalls-before,2);assert.equal(conversions,1);
+ const stream=await send({...question,stream:true});assert.equal(stream.status,200);assert.match(stream.headers.get('content-type'),/ndjson/);const records=(await stream.text()).trim().split('\n').map(JSON.parse);assert.deepEqual(records,[{delta:'مر'},{delta:'حبًا'},{answer:'مرحبًا',source:'general-model',usage:{total_tokens:12}}]);assert.ok(!JSON.stringify(records).includes('SECRET_REASONING'));
  console.log('PASS AI gateway mock transport: origin, auth, role, consent, strict Cloudflare free-only provider/model, byte and output limits, scoped provider request');
 })().catch(e=>{console.error(e);process.exitCode=1});

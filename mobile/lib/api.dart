@@ -53,7 +53,30 @@ class AqarakApi {
   Future<Json> contact([int? thread]) async=>(await rpc('aqarak_contact_read',{'p_thread':thread,'p_before':null})) as Json;
   Future<dynamic> action(String name,String action,Json data)=>rpc(name,{'p_action':action,'p_data':data});
   bool get aiAllowed=>['admin','manager','employee'].contains(role);
-  Future<Json> generalAi(List<Json> messages,{Json? attachment}) async {if(!aiAllowed)throw StateError('Not authorized');return (await request('/functions/v1/aqarak-general-ai',body:{'consent':true,'messages':messages,if(attachment!=null)'attachment':attachment,if(attachment!=null)'fileConsent':true},token:await access())) as Json;}
+  Future<Json> generalAi(List<Json> messages,{Json? attachment,void Function(String)? onChunk}) async {
+    if(!aiAllowed)throw StateError('Not authorized');
+    final body={'consent':true,'messages':messages,if(onChunk!=null)'stream':true,if(attachment!=null)'attachment':attachment,if(attachment!=null)'fileConsent':true};
+    if(onChunk==null)return (await request('/functions/v1/aqarak-general-ai',body:body,token:await access())) as Json;
+    final req=http.Request('POST',Uri.parse('$base/functions/v1/aqarak-general-ai'));
+    req.headers.addAll({'apikey':key,'Content-Type':'application/json','Authorization':'Bearer ${await access()}'});
+    req.body=jsonEncode(body);
+    final resp=await client.send(req).timeout(const Duration(seconds:55));
+    final content=resp.stream.timeout(const Duration(seconds:55)).transform(utf8.decoder);
+    if(resp.statusCode<200||resp.statusCode>=300||!(resp.headers['content-type']??'').contains('application/x-ndjson')){
+      final decoded=jsonDecode(await content.join());
+      if(resp.statusCode<200||resp.statusCode>=300)throw Exception(decoded is Map?decoded['message']??'Request failed':'Request failed');
+      return decoded as Json;
+    }
+    Json? finalAnswer;
+    await for(final line in content.transform(const LineSplitter())){
+      if(line.isEmpty)continue;
+      final row=jsonDecode(line) as Json;
+      if(row['error']!=null)throw Exception(row['error']);
+      if(row['delta'] is String){onChunk(row['delta'] as String);}else if(row['source']=='general-model'){finalAnswer=row;}
+    }
+    if(finalAnswer==null)throw Exception('Incomplete response');
+    return finalAnswer;
+  }
   Future<Json> aiHistory([int? id]) async=>(await rpc('aqarak_ai_history',{'p_id':id})) as Json;
   Future<Json> aiSearch(String query) async=>(await rpc('aqarak_ai_history_search',{'p_query':query})) as Json;
   Future<bool> aiDelete(int id) async=>(await rpc('aqarak_ai_history_delete',{'p_id':id})) as bool;

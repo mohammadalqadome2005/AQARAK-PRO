@@ -14,14 +14,9 @@ def json_request(url, token, body=None):
     with urllib.request.urlopen(req, timeout=60) as r:
         return json.load(r)
 assert os.environ.get("GITHUB_REF") == "refs/heads/feature/aqarak-expansion-phase1"
-subprocess.run(["python",str(ROOT/"scripts/prepare_pages.py")], check=True)
-dist = ROOT/"dist"
-js = dist/"aqarak-cloud.js"
-source,n = re.subn(r'const base="https://[^"]+", key="[^"]+";', 'const base="'+STAGE+'", key="'+PUB+'";',js.read_text(), count=1)
-assert n==1 and PROD not in source
-js.write_text(source)
-headers=dist/"_headers"
-headers.write_text(headers.read_text().replace(PROD,STAGE.split("//")[1]))
+subprocess.run(["python",str(ROOT/"scripts/prepare_staging.py")],check=True)
+dist=ROOT/"dist"
+stream_only=os.environ.get("AQARAK_STREAM_ONLY")=="true"
 # Refuse any credential broker outside the exact isolated project / CI branch.
 oidc=json_request(os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]+"&audience=aqarak-staging-e2e",os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"])["value"]
 credentials=json_request(STAGE+"/functions/v1/aqarak-qa-ci",oidc,{})["credentials"]
@@ -56,7 +51,7 @@ try:
             assert page.evaluate("current().role")==("customer" if role=="other" else role)
             print("PASS real hosted browser Auth:",role,flush=True)
             return context,page
-        for role in ("manager","employee","accountant","customer","admin","other"):
+        for role in (("manager",) if stream_only else ("manager","employee","accountant","customer","admin","other")):
             context,page=login(role)
             entry=page.locator("[data-workspace-entry] [data-workspace-operations]")
             dialog=page.locator("#modal")
@@ -85,31 +80,37 @@ try:
                 expect(page.locator("#aq-general-status")).to_contain_text("ضمن صلاحيات الحساب",timeout=20000)
                 page.locator("#aq-general-input").fill("Reply with only the result of 6 times 7.")
                 page.locator("#aq-general-consent").check()
-                page.locator("#aq-general-send").click()
+                with page.expect_response(lambda r:r.url.endswith("/functions/v1/aqarak-general-ai") and r.request.method=="POST",timeout=60000) as ai:
+                    page.locator("#aq-general-send").click()
+                assert ai.value.ok and "application/x-ndjson" in ai.value.headers.get("content-type","")
+                print("PASS actual browser consumes streamed provider response",flush=True)
                 expect(page.locator("#aq-general-history")).to_contain_text("42",timeout=60000)
                 expect(page.locator("#aq-ai-saved")).to_contain_text("Reply with only",timeout=30000)
                 print("PASS real provider via browser and saved history",flush=True)
             context.close()
-        # Actual private chat and media signaling via hosted Supabase; mock devices on same CI machine.
-        a,caller=login("customer",True)
-        b,callee=login("employee",True)
-        for page in (caller,callee):
-            page.locator("[data-workspace-entry] button").nth(1).click()
-            page.locator("#modal").get_by_role("button",name="Fixture chat",exact=False).click(timeout=30000)
-        stamp="Hosted browser acceptance "+os.environ["GITHUB_RUN_ID"]
-        caller.locator("#modal textarea").fill(stamp)
-        caller.locator("#modal").get_by_role("button",name="إرسال",exact=True).click()
-        expect(caller.locator("#modal").get_by_text(stamp,exact=True)).to_be_visible(timeout=30000)
-        expect(callee.locator("#modal").get_by_text(stamp,exact=True)).to_be_visible(timeout=30000)
-        print("PASS actual hosted realtime browser chat",flush=True)
-        caller.locator("#modal").get_by_role("button",name="مكالمة مرئية",exact=True).click()
-        callee.locator("#modal").get_by_role("button",name="المكالمات",exact=True).click()
-        callee.locator("#modal").get_by_role("button",name="قبول",exact=True).click(timeout=30000)
-        for page in (caller,callee):
-            page.wait_for_function("""()=>{const v=document.querySelectorAll('#aq-call-host video')[1];return v?.srcObject?.getVideoTracks().some(t=>t.readyState==='live')&&v?.srcObject?.getAudioTracks().some(t=>t.readyState==='live')&&v.readyState>=2}""",timeout=40000)
-        caller.locator("#modal").get_by_role("button",name="إنهاء",exact=True).click()
-        callee.wait_for_function("!document.querySelectorAll('#aq-call-host video')[1]?.srcObject",timeout=20000)
-        print("PASS actual hosted signaling + synthetic browser audio/video",flush=True)
-        a.close();b.close();browser.close()
+        if not stream_only:
+            # Actual private chat and media signaling via hosted Supabase; mock devices on same CI machine.
+            a,caller=login("customer",True)
+            b,callee=login("employee",True)
+            for page in (caller,callee):
+                page.locator("[data-workspace-entry] button").nth(1).click()
+                page.locator("#modal").get_by_role("button",name="Fixture chat",exact=False).click(timeout=30000)
+            stamp="Hosted browser acceptance "+os.environ["GITHUB_RUN_ID"]
+            caller.locator("#modal textarea").fill(stamp)
+            caller.locator("#modal").get_by_role("button",name="إرسال",exact=True).click()
+            expect(caller.locator("#modal").get_by_text(stamp,exact=True)).to_be_visible(timeout=30000)
+            expect(callee.locator("#modal").get_by_text(stamp,exact=True)).to_be_visible(timeout=30000)
+            print("PASS actual hosted realtime browser chat",flush=True)
+            caller.locator("#modal").get_by_role("button",name="مكالمة مرئية",exact=True).click()
+            callee.locator("#modal").get_by_role("button",name="المكالمات",exact=True).click()
+            callee.locator("#modal").get_by_role("button",name="قبول",exact=True).click(timeout=30000)
+            for page in (caller,callee):
+                page.wait_for_function("""()=>{const v=document.querySelectorAll('#aq-call-host video')[1];return v?.srcObject?.getVideoTracks().some(t=>t.readyState==='live')&&v?.srcObject?.getAudioTracks().some(t=>t.readyState==='live')&&v.readyState>=2}""",timeout=40000)
+            caller.locator("#modal").get_by_role("button",name="إنهاء",exact=True).click()
+            callee.wait_for_function("!document.querySelectorAll('#aq-call-host video')[1]?.srcObject",timeout=20000)
+            print("PASS actual hosted signaling + synthetic browser audio/video",flush=True)
+            a.close();b.close();browser.close()
+        else:
+            browser.close()
 finally:
     server.shutdown()
