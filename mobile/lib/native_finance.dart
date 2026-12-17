@@ -44,3 +44,33 @@ class PortfolioTotals{
     return PortfolioTotals(total,paid);
   }
 }
+
+DateTime strictCalendarDate(String value){
+  if(!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value))throw const FormatException('Date must be YYYY-MM-DD');
+  final date=DateTime.tryParse(value+'T00:00:00Z');
+  if(date==null||date.toIso8601String().substring(0,10)!=value)throw const FormatException('Invalid calendar date');
+  return date;
+}
+
+/// Schedule remains subject to the server's transactional unpaid-contract guard.
+List<Map<String,dynamic>> parseContractSchedule(String source,Map<String,dynamic> contract){
+  if(contract['archived_at']!=null||(contract['installments'] as List? ?? []).any((i)=>parseFils(i['paid'])>0||(i['receipts'] as List? ?? []).isNotEmpty)){
+    throw const FormatException('Only unpaid non-archived contracts can be rescheduled');
+  }
+  final start=strictCalendarDate(contract['start_date'] as String);
+  final end=contract['end_date']==null?null:strictCalendarDate(contract['end_date'] as String);
+  final limit=DateTime.utc(start.year+30,start.month,start.day);
+  final result=<Map<String,dynamic>>[];
+  var total=0;DateTime? previous;
+  for(final line in source.split(RegExp(r'\r?\n')).where((v)=>v.trim().isNotEmpty)){
+    final fields=line.split(',').map((v)=>v.trim()).toList();
+    if(fields.length!=2||result.length>=120)throw const FormatException('Use date,amount on each of 1–120 lines');
+    final due=strictCalendarDate(fields[0]),amount=parseFils(fields[1]);
+    if(amount<=0||due.isBefore(start)||due.isAfter(limit)||(end!=null&&due.isAfter(end))||(previous!=null&&due.isBefore(previous)))throw const FormatException('Invalid installment date or amount');
+    previous=due;total+=amount;result.add({'due_date':fields[0],'amount':decimalJod(amount)});
+  }
+  if(result.isEmpty||total!=parseFils(contract['total']))throw const FormatException('Schedule must equal contract total');
+  final down=parseFils(contract['down_payment']);
+  if(down>0&&(result.first['due_date']!=contract['start_date']||parseFils(result.first['amount'])!=down))throw const FormatException('Keep the contractual down payment');
+  return result;
+}

@@ -107,6 +107,21 @@ class _StaffPageState extends State<StaffPage>{
     if(!await confirm(t('طلب الحجز','Reservation'),name(r,'property_id')+' · '+(status=='approved'?t('قبول','Approve'):t('رفض','Reject'))))return;
     await write('aqarak_workspace_write','reservation_review',{'id':r['id'],'status':status});
   }
+  Future<void> releaseReservation(Json r)async{
+    final reason=await form(t('تحرير الحجز المعتمد','Release approved reservation'),{'reason':t('سبب التحرير (حتى 500 حرف)','Release reason (up to 500 characters)')},multi:{'reason'});
+    if(reason==null)return;
+    if(reason['reason']!.runes.length>500)throw const FormatException('Release reason too long');
+    if(!await confirm(t('تأكيد تحرير الحجز','Confirm release'),name(r,'property_id')+' · '+reason['reason']!))return;
+    await write('aqarak_workspace_write','reservation_release',{'id':r['id'],'reason':reason['reason']});
+  }
+  Future<void> reschedule(Json c)async{
+    final initial=rows(c['installments']).map((i)=>i['due_date'].toString()+','+decimalJod(parseFils(i['amount']))).join('\n');
+    final result=await form(t('إعادة جدولة عقد غير مدفوع','Reschedule unpaid contract'),{'schedule':t('كل سطر: YYYY-MM-DD,amount (JOD)','One line per installment: YYYY-MM-DD,amount (JOD)')},initial:{'schedule':initial},multi:{'schedule'});
+    if(result==null)return;
+    final schedule=parseContractSchedule(result['schedule']!,c);
+    if(!await confirm(t('استبدال جدول الأقساط','Replace installment schedule'),name(c,'title')+' · '+schedule.length.toString()+' · '+money(c['total'])))return;
+    await write('aqarak_workspace_write','contract_reschedule',{'id':c['id'],'schedule':schedule});
+  }
   Future<void> investment()async{
     final customer=await pick(t('اختر العميل','Choose customer'),rows(data?['choices']).where((x)=>x['role']=='customer').toList(),(x)=>name(x,'name'));
     if(customer==null)return;
@@ -135,7 +150,8 @@ class _StaffPageState extends State<StaffPage>{
     if(result==null)return;
     final total=parseFils(rent?result['rental_total']:deal['amount']),down=parseFils(result['down_payment']);
     final count=int.tryParse(result['count']!),months=int.tryParse(result['months']!),due=result['first_due']!;
-    if(total<=0||down>total||count==null||count<0||count>120||![1,3,12].contains(months)||!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(due)||DateTime.tryParse(due)==null)throw const FormatException('Invalid installment plan');
+    if(total<=0||down>total||count==null||count<0||count>120||![1,3,12].contains(months)||due.isEmpty)throw const FormatException('Invalid installment plan');
+    strictCalendarDate(due);
     if((total==down&&count!=0)||(total>down&&(count==0||count>total-down)))throw const FormatException('Invalid installment count');
     if(!await confirm(t('إنشاء العقد','Create contract'),name(deal,'title')+' · '+decimalJod(total)+' JOD'))return;
     await write('aqarak_expansion_write','contract_create',{'deal_id':deal['id'],'kind':kind['id'],'down_payment':decimalJod(down),'count':count,'months':months,'first_due':due,if(rent)'rental_total':decimalJod(total)});
@@ -218,7 +234,8 @@ class _StaffPageState extends State<StaffPage>{
           section('الحجوزات','Reservations'),
           for(final r in reservations)detail(name(r,'property_id'),r['status'].toString(),[
             if(r['status']=='pending')...[
-              action(t('قبول','Approve'),()=>reservation(r,'approved')),action(t('رفض','Reject'),()=>reservation(r,'rejected'))]]),
+              action(t('قبول','Approve'),()=>reservation(r,'approved')),action(t('رفض','Reject'),()=>reservation(r,'rejected'))],
+            if(r['status']=='approved')action(t('تحرير الحجز','Release reservation'),()=>releaseReservation(r))]),
           section('إضافة عقد أو استثمار','Create contract or investment'),
           Wrap(spacing:8,children:[action(t('عقد جديد','New contract'),contract),action(t('استثمار مستقل جديد','New independent investment'),investment)])
         ],
@@ -226,6 +243,7 @@ class _StaffPageState extends State<StaffPage>{
         for(final c in contracts)Card(child:ExpansionTile(title:Text(name(c,'title')),subtitle:Text(money(c['total'])),children:[
           if(manager)Wrap(spacing:8,children:[
             action(t('إرفاق مستند','Attach document'),()=>upload(c,false)),
+            if(c['archived_at']==null&&rows(c['installments']).isNotEmpty&&rows(c['installments']).every((i)=>parseFils(i['paid'])==0&&rows(i['receipts']).isEmpty))action(t('إعادة الجدولة','Reschedule'),()=>reschedule(c)),
             if(c['archived_at']==null&&rows(c['installments']).every((i)=>parseFils(i['paid'])>=parseFils(i['amount'])))action(t('أرشفة العقد','Archive contract'),()=>archive(c))]),
           for(final i in rows(c['installments']))detail(i['due_date'].toString(),money(i['paid'])+' / '+money(i['amount']),[
             if(c['archived_at']==null&&parseFils(i['paid'])<parseFils(i['amount']))action(t('تسجيل مقبوض','Record receipt'),()=>payment(i,false))])
