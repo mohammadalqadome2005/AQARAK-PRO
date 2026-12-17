@@ -179,4 +179,37 @@ begin
 end; $$;
 revoke execute on function public.aqarak_ai_permission() from public,anon,authenticated;
 grant execute on function public.aqarak_ai_permission() to authenticated;
+-- Private per-actor quota. A provider request consumes one slot, including failures;
+-- no client-side switching of account role, quota or provider.
+create table aqarak_internal.re_ai_quota (
+ actor_id bigint not null,
+ usage_day date not null,
+ minute_bucket timestamptz not null,
+ daily_count integer not null check(daily_count between 1 and 50),
+ minute_count integer not null check(minute_count between 1 and 10),
+ primary key(actor_id,usage_day)
+);
+alter table aqarak_internal.re_ai_quota enable row level security;
+revoke all on aqarak_internal.re_ai_quota from public,anon,authenticated;
+create function public.aqarak_ai_take_quota() returns boolean
+language plpgsql security definer set search_path='' as $$
+declare p jsonb; a jsonb; uid bigint; ts timestamptz:=statement_timestamp(); bucket timestamptz; d date; accepted integer;
+begin
+ select payload into strict p from aqarak_internal.demo_state where id=1;
+ a:=aqarak_internal.actor(p);
+ if a->>'role' not in ('admin','manager','employee') then
+  raise exception 'Not authorized' using errcode='42501';
+ end if;
+ uid:=(a->>'id')::bigint; d:=(ts at time zone 'UTC')::date; bucket:=date_trunc('minute',ts);
+ insert into aqarak_internal.re_ai_quota as q(actor_id,usage_day,minute_bucket,daily_count,minute_count)
+ values(uid,d,bucket,1,1)
+ on conflict(actor_id,usage_day) do update set daily_count=q.daily_count+1,
+  minute_count=case when q.minute_bucket=bucket then q.minute_count+1 else 1 end,
+  minute_bucket=bucket
+ where q.daily_count<50 and (q.minute_bucket<>bucket or q.minute_count<10)
+ returning daily_count into accepted;
+ return accepted is not null;
+end; $$;
+revoke execute on function public.aqarak_ai_take_quota() from public,anon,authenticated;
+grant execute on function public.aqarak_ai_take_quota() to authenticated;
 commit;

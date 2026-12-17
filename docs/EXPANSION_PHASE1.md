@@ -3,7 +3,7 @@
 Base: existing main revision 4c9c70f7f64f1c77a0863591fc2283a4e682d304.
 No data migration or account changes are made by preparing this branch. Existing Supabase v5 actor,
 catalog, commission ledger, customer identity, PWA, and visual design are retained. The new migration
-creates six private relational tables **in the same database** plus three narrowly authorized RPCs.
+creates seven private relational tables **in the same database** plus four narrowly authorized RPCs.
 No old records are imported, duplicated, rewritten, or classified as actual contracts automatically.
 
 ## Implemented code
@@ -35,8 +35,7 @@ No old records are imported, duplicated, rewritten, or classified as actual cont
    choosing an approved provider with an explicitly confirmed free quota/billing arrangement.
    Configure secrets server-side: AQARAK_AI_PROVIDER_URL (full HTTPS chat-completions endpoint),
    AQARAK_AI_MODEL, AQARAK_AI_API_KEY, AQARAK_AI_ALLOWED_ORIGINS, AQARAK_AI_ENABLED=true.
-   Do not ship secrets in the client or repository. Configure and test server-side abuse limits
-   before activation. Keep disabled in the absence of affirmative configuration.
+   Do not ship secrets in the client or repository. A per-actor server-side request quota limits usage to 10 requests/minute and 50/day; review provider-specific token/billing caps before activation. Keep disabled in the absence of affirmative configuration.
 4. Review the existing legacy customer/account scoping, verify no personal/financial data is exposed
    to system administrators, then test with authorized non-personal test accounts only.
 5. Only after these gates pass, merge and publish to the existing Cloudflare deployment.

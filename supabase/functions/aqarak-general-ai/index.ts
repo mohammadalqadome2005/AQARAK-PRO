@@ -27,6 +27,9 @@ Deno.serve(async req => {
   if(Deno.env.get('AQARAK_AI_ENABLED')!=='true'||!provider||!model||!secret)return response(503,{message:'لم يتم تفعيل مزود نموذج اللغة المعتمد.'});
   let endpoint;try{endpoint=new URL(provider)}catch{return response(503,{message:'Invalid provider configuration'})}
   if(endpoint.protocol!=='https:'||endpoint.username||endpoint.password)return response(503,{message:'Invalid provider configuration'});
+  const quota=await fetch(url+'/rest/v1/rpc/aqarak_ai_take_quota',{method:'POST',headers:{apikey:key,Authorization:auth,'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(5000)});
+  if(!quota.ok)return response(503,{message:'تعذر التحقق من حد الاستخدام.'});
+  if(await quota.json()!==true)return response(429,{message:'بلغت حد استخدام المساعد. جرّب لاحقًا.'});
   const result=await fetch(endpoint,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json',Authorization:'Bearer '+secret},body:JSON.stringify({model,messages:[{role:'system',content:system},...messages.map(m=>({role:m.role,content:m.content}))],max_tokens:1500,stream:false}),signal:AbortSignal.timeout(22000)});
   if(!result.ok)return response(result.status===429?429:502,{message:'تعذر الحصول على إجابة من مزود النموذج.'});
   const answer=(await result.json())?.choices?.[0]?.message?.content;

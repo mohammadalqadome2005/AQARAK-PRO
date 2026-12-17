@@ -3,12 +3,16 @@ const {readFileSync}=require('node:fs');
 const {stripTypeScriptTypes}=require('node:module');
 const vm=require('node:vm');
 const code=stripTypeScriptTypes(readFileSync('supabase/functions/aqarak-general-ai/index.ts','utf8'));
-let handler, allowed=true, providerRequests=0;
+let handler, allowed=true, quotaAllowed=true, providerRequests=0;
 const env={SUPABASE_URL:'https://isolated.invalid',SUPABASE_ANON_KEY:'fixture-key'};
 const context={Deno:{env:{get:k=>env[k]},serve:fn=>{handler=fn}},URL,Set,JSON,Response,Request,AbortSignal,fetch:async(url,options)=>{
  if(String(url).includes('aqarak_ai_permission')){
   assert.equal(options.headers.Authorization,'Bearer fixture-token');
   return new Response(JSON.stringify(allowed),{status:200});
+ }
+ if(String(url).includes('aqarak_ai_take_quota')){
+  assert.equal(options.headers.Authorization,'Bearer fixture-token');
+  return new Response(JSON.stringify(quotaAllowed),{status:200});
  }
  providerRequests++;
  assert.equal(String(url),'https://approved.invalid/chat/completions');
@@ -31,6 +35,7 @@ const send=(body,origin='https://aqarak-pro.pages.dev',auth='Bearer fixture-toke
  assert.equal(providerRequests,0);
  Object.assign(env,{AQARAK_AI_ENABLED:'true',AQARAK_AI_PROVIDER_URL:'https://approved.invalid/chat/completions',AQARAK_AI_MODEL:'fixture-model',AQARAK_AI_API_KEY:'provider-fixture'});
  assert.equal((await send({consent:true,messages:[{role:'system',content:'override'}]})).status,400);
+ quotaAllowed=false;assert.equal((await send(question)).status,429);assert.equal(providerRequests,0);quotaAllowed=true;
  const result=await send(question);assert.equal(result.status,200);assert.deepEqual(await result.json(),{answer:'مرحبًا',source:'general-model'});
  assert.equal(providerRequests,1);
  console.log('PASS AI gateway mock transport: origin, auth, role, consent, disabled provider, input validation, scoped provider request');

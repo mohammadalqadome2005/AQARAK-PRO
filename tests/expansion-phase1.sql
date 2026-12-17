@@ -77,6 +77,17 @@ do $$ begin
  begin perform public.aqarak_expansion_read(); raise exception 'admin financial data permitted'; exception when insufficient_privilege then null; end;
  begin perform public.aqarak_expansion_write('project_create','{}'); raise exception 'admin project write permitted'; exception when insufficient_privilege then null; end;
 end $$;
+-- The quota check is atomic and scoped to the active actor.
+do $$ begin
+ for i in 1..10 loop
+  if not public.aqarak_ai_take_quota() then raise exception 'quota denied before limit'; end if;
+ end loop;
+ if public.aqarak_ai_take_quota() then raise exception 'minute quota not enforced'; end if;
+end $$;
+select public.fixture_identity(4,'fixture_customer','customer');
+do $$ begin
+ begin perform public.aqarak_ai_take_quota(); raise exception 'customer quota accepted'; exception when insufficient_privilege then null; end;
+end $$;
 select public.fixture_identity(7,'fixture_disabled','employee');
 do $$ begin
  begin perform public.aqarak_expansion_read(); raise exception 'inactive account accepted'; exception when insufficient_privilege then null; end;
