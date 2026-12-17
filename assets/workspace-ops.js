@@ -8,7 +8,7 @@
  const area=(key,caption,value='',attrs='')=>'<label>'+e(caption)+'<textarea name="'+key+'" '+attrs+'>'+e(value)+'</textarea></label>';
  const opt=(v,t)=>'<option value="'+e(v)+'">'+e(t)+'</option>';
  const select=(key,caption,items,optional=false)=>'<label>'+e(caption)+'<select name="'+key+'" '+(optional?'':'required')+'>'+opt('',T('اختر','Select'))+items.map(([v,t])=>opt(v,t)).join('')+'</select></label>';
- const status=v=>({active:T('نشط','Active'),completed:T('مكتمل','Completed'),cancelled:T('ملغى','Cancelled'),pending:T('قيد المراجعة','Pending'),approved:T('مقبول','Approved'),rejected:T('مرفوض','Rejected'),available:T('متاح','Available'),reserved:T('محجوز','Reserved'),sold:T('مباع','Sold'),rented:T('مؤجر','Rented'),archived:T('مؤرشف','Archived')}[v]||v);
+ const status=v=>({active:T('نشط','Active'),completed:T('مكتمل','Completed'),cancelled:T('ملغى','Cancelled'),fulfilled:T('تم تنفيذ الحجز','Fulfilled'),pending:T('قيد المراجعة','Pending'),approved:T('مقبول','Approved'),rejected:T('مرفوض','Rejected'),available:T('متاح','Available'),reserved:T('محجوز','Reserved'),sold:T('مباع','Sold'),rented:T('مؤجر','Rented'),archived:T('مؤرشف','Archived')}[v]||v);
  const button=(text,fn)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=text;b.onclick=async()=>{b.disabled=true;try{await fn()}catch(x){notify(x.message)}finally{b.disabled=false}};return b};
  const node=(tag,txt,cls)=>{const el=document.createElement(tag);if(txt!==undefined)el.textContent=txt;if(cls)el.className=cls;return el};
  const group=(host,actions)=>{if(!actions.length)return;const bar=node('div',undefined,'aq-actions');for(const [l,f] of actions)bar.append(button(l,f));host.append(bar)};
@@ -77,6 +77,7 @@
    }
    for(const r of data.reservations){const c=card(p,T('طلب حجز #','Reservation #')+r.id,status(r.status)+' · #'+r.property_id+' · '+r.note);
     if(m&&r.status==='pending')group(c,['approved','rejected'].map(s=>[s==='approved'?T('قبول','Approve'):T('رفض','Reject'),()=>update(status(s),'reservation_review',{id:r.id,status:s})]));
+    if(m&&r.status==='approved')group(c,[[T('تحرير الحجز','Release reservation'),()=>edit(T('تحرير الحجز','Release reservation'),area('reason',T('سبب التحرير','Release reason'),'','required maxlength="500"'),'reservation_release',d=>({...d,id:r.id}))]]);
     if(role==='customer'&&['pending','approved'].includes(r.status))group(c,[[T('إلغاء الطلب','Cancel request'),()=>update(T('إلغاء الطلب','Cancel request'),'reservation_cancel',{id:r.id})]]);
    }
   }
