@@ -10,6 +10,7 @@ with tables as (
     n.nspname='aqarak_internal'
     or n.nspname='public' and c.relname like 'aqarak_%'
     or n.nspname='auth' and c.relname in ('users','identities')
+    or n.nspname='supabase_migrations' and c.relname='schema_migrations'
     or n.nspname='storage' and c.relname in ('buckets','objects')
   )
 )

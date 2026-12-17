@@ -25,6 +25,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Validate private backup script syntax and connection isolation
+        run: |
+          bash -n scripts/backup-production-local.sh scripts/restore-production-local.sh
+          python3 tests/backup-url-guard.py
       - run: node tests/expansion-phase1.test.cjs
       - run: node tests/cloud-sync.test.cjs
       - run: node tests/general-ai.test.cjs

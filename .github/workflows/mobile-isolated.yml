@@ -20,7 +20,14 @@ jobs:
           channel: stable
           cache: false
       - run: bash mobile/bootstrap.sh "$RUNNER_TEMP/aqarak-native"
-      - run: cd "$RUNNER_TEMP/aqarak-native" && flutter pub get && flutter analyze --no-fatal-infos && flutter test && flutter build apk --debug --dart-define=SUPABASE_URL="$SUPABASE_STAGE_URL" --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_STAGE_PUBLISHABLE_KEY"
+      - name: Resolve Flutter dependencies
+        run: cd "$RUNNER_TEMP/aqarak-native" && flutter pub get
+      - name: Static analysis
+        run: cd "$RUNNER_TEMP/aqarak-native" && flutter analyze --no-fatal-infos
+      - name: Unit and widget tests
+        run: cd "$RUNNER_TEMP/aqarak-native" && flutter test
+      - name: Build Android debug APK
+        run: cd "$RUNNER_TEMP/aqarak-native" && flutter build apk --debug --dart-define=SUPABASE_URL="$SUPABASE_STAGE_URL" --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_STAGE_PUBLISHABLE_KEY"
       - run: test -s "$RUNNER_TEMP/aqarak-native/build/app/outputs/flutter-apk/app-debug.apk"
       - uses: actions/upload-artifact@v4
         with:
@@ -38,4 +45,36 @@ jobs:
           channel: stable
           cache: false
       - run: bash mobile/bootstrap.sh "$RUNNER_TEMP/aqarak-native"
-      - run: cd "$RUNNER_TEMP/aqarak-native" && flutter pub get && flutter analyze --no-fatal-infos && flutter test && flutter build ios --debug --simulator --dart-define=SUPABASE_URL="$SUPABASE_STAGE_URL" --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_STAGE_PUBLISHABLE_KEY"
+      - name: Resolve Flutter dependencies
+        run: cd "$RUNNER_TEMP/aqarak-native" && flutter pub get
+      - name: Static analysis
+        run: cd "$RUNNER_TEMP/aqarak-native" && flutter analyze --no-fatal-infos
+      - name: Unit and widget tests
+        run: cd "$RUNNER_TEMP/aqarak-native" && flutter test
+      - name: Build unsigned iOS simulator app
+        run: cd "$RUNNER_TEMP/aqarak-native" && flutter build ios --debug --simulator --dart-define=SUPABASE_URL="$SUPABASE_STAGE_URL" --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_STAGE_PUBLISHABLE_KEY"
+      - name: Launch built app on an iPhone simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/aqarak-native/build/ios/iphonesimulator/Runner.app"
+          test -d "$APP"
+          DEVICE="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for xs in d.values() for x in xs if x.get("isAvailable",False) and x["name"].startswith("iPhone")))')"
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" "$APP"
+          BUNDLE="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")"
+          PID="$(xcrun simctl launch --terminate-running-process "$DEVICE" "$BUNDLE" | awk -F ': ' '{print $NF}')"
+          [[ "$PID" =~ ^[0-9]+$ ]]
+          sleep 5
+          kill -0 "$PID"
+          xcrun simctl terminate "$DEVICE" "$BUNDLE"
+          xcrun simctl shutdown "$DEVICE"
+      - name: Package unsigned simulator application
+        run: ditto -c -k --keepParent "$RUNNER_TEMP/aqarak-native/build/ios/iphonesimulator/Runner.app" "$RUNNER_TEMP/AQARAK-STAGING-iOS-simulator.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AQARAK-STAGING-iOS-simulator
+          path: ${{ runner.temp }}/AQARAK-STAGING-iOS-simulator.zip
+          retention-days: 3
+          if-no-files-found: error
