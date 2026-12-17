@@ -3,12 +3,22 @@
 import webpush from 'npm:web-push@3.6.7';
 Deno.serve(async req=>{
  const json=(status:number,body:unknown)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
- const secret=Deno.env.get('AQARAK_PUSH_DISPATCH_SECRET'),pub=Deno.env.get('AQARAK_PUSH_VAPID_PUBLIC'),priv=Deno.env.get('AQARAK_PUSH_VAPID_PRIVATE'),subject=Deno.env.get('AQARAK_PUSH_VAPID_SUBJECT'),base=Deno.env.get('SUPABASE_URL'),service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+ const secret=Deno.env.get('AQARAK_PUSH_DISPATCH_SECRET'),base=Deno.env.get('SUPABASE_URL'),service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),proof=req.headers.get('x-aqarak-dispatch');
+ let pub=Deno.env.get('AQARAK_PUSH_VAPID_PUBLIC'),priv=Deno.env.get('AQARAK_PUSH_VAPID_PRIVATE'),subject=Deno.env.get('AQARAK_PUSH_VAPID_SUBJECT');
  if(req.method!=='POST')return json(405,{message:'Method not allowed'});
- if(!secret||req.headers.get('x-aqarak-dispatch')!==secret)return json(403,{message:'Not authorized'});
- if(Deno.env.get('AQARAK_PUSH_ENABLED')!=='true'||!pub||!priv||!subject||!base||!service)return json(503,{message:'Push disabled'});
+ if(!proof||!base||!service)return json(403,{message:'Not authorized'});
  const rpc=async(name:string,body:unknown)=>{const r=await fetch(base+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('RPC failed');return r.json().catch(()=>null)};
  try {
+  // Explicit environment configuration takes precedence; otherwise private, time-bounded Vault configuration.
+  if(secret){
+   if(proof!==secret)return json(403,{message:'Not authorized'});
+   if(Deno.env.get('AQARAK_PUSH_ENABLED')!=='true'||!pub||!priv||!subject)return json(503,{message:'Push disabled'});
+  }else{
+   if(!/^[a-f0-9]{64}$/.test(proof))return json(403,{message:'Not authorized'});
+   const cfg=await rpc('aqarak_push_vault_sender',{p_proof:proof});
+   if(!cfg||cfg.base!==base.replace(/\/$/,'')||!cfg.public||!cfg.private||!cfg.subject)return json(403,{message:'Not authorized'});
+   pub=cfg.public;priv=cfg.private;subject=cfg.subject;
+  }
   await rpc('aqarak_scheduled_notices',{});
   const batch=await rpc('aqarak_push_claim',{});
   if(!Array.isArray(batch)||batch.length>10)return json(502,{message:'Invalid queue'});
@@ -19,7 +29,7 @@ Deno.serve(async req=>{
    try{
     const u=new URL(s.endpoint);
     if(u.protocol!=='https:'||u.username||u.password||u.port||!['fcm.googleapis.com','updates.push.services.mozilla.com','web.push.apple.com'].includes(u.hostname))throw Error('Invalid push endpoint');
-    await webpush.sendNotification({endpoint:s.endpoint,keys:s.keys},JSON.stringify({title:'AQARAK | عقارك',body:'New notification / إشعار جديد'}),{TTL:300,timeout:4000,vapidDetails:{subject,publicKey:pub,privateKey:priv}});state='sent';sent++;
+    await webpush.sendNotification({endpoint:s.endpoint,keys:s.keys},JSON.stringify({title:'AQARAK | عقارك',body:'New notification / إشعار جديد'}),{TTL:300,timeout:4000,vapidDetails:{subject:subject!,publicKey:pub!,privateKey:priv!}});state='sent';sent++;
    }catch(e){const code=(e as {statusCode?:number})?.statusCode;if(code===404||code===410)state='expired';failed++}
    await rpc('aqarak_push_finish',{p_subscription:s.subscription_id,p_event:s.event_id,p_status:state});
   }
