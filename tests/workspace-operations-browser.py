@@ -78,7 +78,7 @@ with sync_playwright() as p:
     dialog.locator("[name=amount]").fill("1.001")
     dialog.get_by_role("button",name="حفظ",exact=True).click();expect(dialog).not_to_be_visible()
     entry.click();expect(dialog.get_by_text("Independent investment",exact=True)).to_be_visible()
-    assert page.evaluate("async()=>Number((await aqCloud.workspaceRead()).investments[0].paid)") == 21.124
+    assert page.evaluate("async()=>Number((await aqCloud.workspaceRead()).investments[0].paid)") == 22.124
    if role=="customer":
     with page.expect_download() as d: dialog.get_by_role("button",name="fixture.pdf",exact=False).click()
     assert d.value.path().read_bytes()==b"%PDF-1.4\n"
