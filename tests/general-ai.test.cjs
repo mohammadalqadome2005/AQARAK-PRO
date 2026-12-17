@@ -3,25 +3,26 @@ const {readFileSync}=require('node:fs');
 const {stripTypeScriptTypes}=require('node:module');
 const vm=require('node:vm');
 const code=stripTypeScriptTypes(readFileSync('supabase/functions/aqarak-general-ai/index.ts','utf8'));
-let handler, allowed=true, quotaAllowed=true, providerRequests=0;
+let handler, allowed=true, quotaAllowed=true, providerRequests=0,upstreamStatus=200;
 const env={SUPABASE_URL:'https://isolated.invalid',SUPABASE_ANON_KEY:'fixture-key'};
-const context={Deno:{env:{get:k=>env[k]},serve:fn=>{handler=fn}},URL,Set,JSON,Response,Request,AbortSignal,fetch:async(url,options)=>{
+const context={Deno:{env:{get:k=>env[k]},serve:fn=>{handler=fn}},URL,Set,JSON,Response,Request,AbortSignal,TextEncoder,fetch:async(url,options)=>{
  if(String(url).includes('aqarak_ai_permission')){
   assert.equal(options.headers.Authorization,'Bearer fixture-token');
   return new Response(JSON.stringify(allowed),{status:200});
  }
- if(String(url).includes('aqarak_ai_take_quota')){
+ if(String(url).includes('aqarak_ai_take_free_quota')){
   assert.equal(options.headers.Authorization,'Bearer fixture-token');
   return new Response(JSON.stringify(quotaAllowed),{status:200});
  }
  providerRequests++;
- assert.equal(String(url),'https://approved.invalid/chat/completions');
+ assert.equal(String(url),'https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/v1/chat/completions');
  assert.equal(options.headers.Authorization,'Bearer provider-fixture');
  const body=JSON.parse(options.body);
  assert.equal(body.messages[1].content,'مرحبا');
  assert.equal(body.messages[1].role,'user');
+ assert.equal(body.model,'@cf/google/gemma-4-26b-a4b-it');assert.equal(body.max_tokens,600);assert.equal(body.stream,false);
  assert.ok(!JSON.stringify(body).includes('fixture-token'));
- return new Response(JSON.stringify({choices:[{message:{content:'مرحبًا'}}]}),{status:200});
+ return new Response(JSON.stringify({choices:[{message:{content:'مرحبًا'}}]}),{status:upstreamStatus});
 }};
 vm.runInNewContext(code,context);
 const send=(body,origin='https://aqarak-pro.pages.dev',auth='Bearer fixture-token')=>handler(new Request('https://isolated.invalid/function',{method:'POST',headers:{origin,...(auth?{authorization:auth}:{})},body:JSON.stringify(body)}));
@@ -33,10 +34,22 @@ const send=(body,origin='https://aqarak-pro.pages.dev',auth='Bearer fixture-toke
  assert.equal((await send({...question,consent:false})).status,400);
  assert.equal((await send(question)).status,503);
  assert.equal(providerRequests,0);
- Object.assign(env,{AQARAK_AI_ENABLED:'true',AQARAK_AI_PROVIDER_URL:'https://approved.invalid/chat/completions',AQARAK_AI_MODEL:'fixture-model',AQARAK_AI_API_KEY:'provider-fixture'});
+ Object.assign(env,{AQARAK_AI_ENABLED:'true',AQARAK_AI_PROVIDER_URL:'https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/v1/chat/completions',AQARAK_AI_MODEL:'@cf/google/gemma-4-26b-a4b-it',AQARAK_AI_API_KEY:'provider-fixture'});
+ // Operator must confirm the Cloudflare account stays on Workers Free.
+ assert.equal((await send(question)).status,503);
+ env.AQARAK_AI_FREE_ONLY='true';
+ const approvedUrl=env.AQARAK_AI_PROVIDER_URL;
+ env.AQARAK_AI_PROVIDER_URL='https://paid.invalid/v1/chat/completions';
+ assert.equal((await send(question)).status,503);
+ env.AQARAK_AI_PROVIDER_URL=approvedUrl;
+ const approvedModel=env.AQARAK_AI_MODEL;env.AQARAK_AI_MODEL='unapproved-paid-model';
+ assert.equal((await send(question)).status,503);env.AQARAK_AI_MODEL=approvedModel;
+ assert.equal((await send({consent:true,messages:[{role:'user',content:'😀'.repeat(2500)}]})).status,400);
  assert.equal((await send({consent:true,messages:[{role:'system',content:'override'}]})).status,400);
  quotaAllowed=false;assert.equal((await send(question)).status,429);assert.equal(providerRequests,0);quotaAllowed=true;
  const result=await send(question);assert.equal(result.status,200);assert.deepEqual(await result.json(),{answer:'مرحبًا',source:'general-model'});
  assert.equal(providerRequests,1);
- console.log('PASS AI gateway mock transport: origin, auth, role, consent, disabled provider, input validation, scoped provider request');
+ upstreamStatus=429;assert.equal((await send(question)).status,429);assert.equal(providerRequests,2);
+ upstreamStatus=402;assert.equal((await send(question)).status,429);assert.equal(providerRequests,3);
+ console.log('PASS AI gateway mock transport: origin, auth, role, consent, strict Cloudflare free-only provider/model, byte and output limits, scoped provider request');
 })().catch(e=>{console.error(e);process.exitCode=1});

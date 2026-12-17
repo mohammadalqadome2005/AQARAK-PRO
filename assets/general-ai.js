@@ -6,7 +6,7 @@
   const u=current();if(!eligible(u?.role))return;
   const messages=[];
   aqShow('المساعد العام متعدد اللغات',
-   '<p>يعتمد هذا الوضع على نموذج خارجي معتمد عند تفعيله. لا يرسل بيانات المكتب تلقائيًا، ولا يتيح البحث الحالي في الإنترنت. لا تدخل أسماء العملاء أو أرقامهم أو أي معلومات سرية.</p>'+
+   '<p>يعتمد هذا الوضع على Cloudflare Workers AI عند تفعيل الخطة المجانية. حد الاستخدام المشترك 30 طلبًا يوميًا. لا يرسل بيانات المكتب تلقائيًا، ولا يتيح البحث الحالي في الإنترنت. لا تدخل أسماء العملاء أو أرقامهم أو أي معلومات سرية.</p>'+
    '<div id="aq-general-history" role="log" aria-live="polite"></div>'+
    '<label>رسالتك<textarea id="aq-general-input" dir="auto" maxlength="5000" rows="4"></textarea></label>'+
    '<label><input type="checkbox" id="aq-general-consent"> أوافق على إرسال نص المحادثة إلى مزود النموذج المعتمد.</label>'+
@@ -27,7 +27,7 @@
    if(send.disabled||!same())return;
    const question=input.value.trim();if(!question){status.textContent='اكتب سؤالًا أولًا.';return}
    if(!consent.checked){status.textContent='يلزم تأكيد الموافقة على إرسال النص.';return}
-   const context=[...messages.slice(-18),{role:'user',content:question}];if(context.reduce((n,m)=>n+m.content.length,0)>24000){status.textContent='المحادثة طويلة. ابدأ محادثة جديدة.';return}
+   const context=[...messages.slice(-18),{role:'user',content:question}];if(new TextEncoder().encode(context.map(m=>m.content).join('\n')).length>8000){status.textContent='المحادثة طويلة. ابدأ محادثة جديدة.';return}
    send.disabled=true;reset.disabled=true;status.textContent='جارٍ طلب الإجابة…';
    try{
     const result=await aqCloud.generalAI({consent:true,messages:context});

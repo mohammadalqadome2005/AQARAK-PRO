@@ -100,3 +100,51 @@ do $$ begin
  if has_table_privilege('authenticated','aqarak_internal.re_collection','SELECT') then raise exception 'table exposed'; end if;
 end $$;
 \echo PASS isolated projects, contracts, installment accuracy, partial collection, replay protection, role isolation and legacy revision
+
+-- Isolated acceptance of shared free-plan budget; no live provider requests.
+\ir ../supabase/migrations/202612170002_ai_free_cloudflare.sql
+truncate aqarak_internal.re_ai_quota;
+set role authenticated;
+select public.fixture_identity(1,'fixture_manager','manager');
+do $$ begin
+ for i in 1..10 loop
+  if not public.aqarak_ai_take_free_quota() then raise exception 'manager free quota denied'; end if;
+ end loop;
+ if public.aqarak_ai_take_free_quota() then raise exception 'actor minute cap bypassed'; end if;
+end $$;
+select public.fixture_identity(2,'fixture_employee','employee');
+do $$ begin
+ for i in 1..10 loop
+  if not public.aqarak_ai_take_free_quota() then raise exception 'employee free quota denied'; end if;
+ end loop;
+end $$;
+select public.fixture_identity(5,'fixture_admin','admin');
+do $$ begin
+ for i in 1..10 loop
+  if not public.aqarak_ai_take_free_quota() then raise exception 'admin free quota denied'; end if;
+ end loop;
+end $$;
+reset role;
+-- Simulate passage of a minute only inside this disposable test database.
+update aqarak_internal.re_ai_quota set minute_bucket=minute_bucket-interval '1 minute' where actor_id=1;
+set role authenticated;
+select public.fixture_identity(1,'fixture_manager','manager');
+do $$ begin
+ if public.aqarak_ai_take_free_quota() then raise exception 'shared daily cap bypassed'; end if;
+end $$;
+select public.fixture_identity(3,'fixture_accountant','accountant');
+do $$ begin
+ begin perform public.aqarak_ai_take_free_quota(); raise exception 'accountant free quota accepted'; exception when insufficient_privilege then null; end;
+end $$;
+select public.fixture_identity(4,'fixture_customer','customer');
+do $$ begin
+ begin perform public.aqarak_ai_take_free_quota(); raise exception 'customer free quota accepted'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+do $$ begin
+ if (select request_count from aqarak_internal.re_ai_free_daily)<>30 then raise exception 'incorrect shared count'; end if;
+ if (select daily_count from aqarak_internal.re_ai_quota where actor_id=1)<>10 then raise exception 'denied request consumed actor quota'; end if;
+ if has_function_privilege('anon','public.aqarak_ai_take_free_quota()','EXECUTE') or has_table_privilege('authenticated','aqarak_internal.re_ai_free_daily','SELECT') then raise exception 'free quota exposed'; end if;
+ if (select revision from aqarak_internal.demo_state where id=1)<>1 then raise exception 'legacy data modified'; end if;
+end $$;
+\echo PASS shared free AI daily quota, role isolation, actor minute limit and legacy revision.

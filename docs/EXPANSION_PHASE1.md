@@ -35,7 +35,7 @@ No old records are imported, duplicated, rewritten, or classified as actual cont
    choosing an approved provider with an explicitly confirmed free quota/billing arrangement.
    Configure secrets server-side: AQARAK_AI_PROVIDER_URL (full HTTPS chat-completions endpoint),
    AQARAK_AI_MODEL, AQARAK_AI_API_KEY, AQARAK_AI_ALLOWED_ORIGINS, AQARAK_AI_ENABLED=true.
-   Do not ship secrets in the client or repository. A per-actor server-side request quota limits usage to 10 requests/minute and 50/day; review provider-specific token/billing caps before activation. Keep disabled in the absence of affirmative configuration.
+   Do not ship secrets in the client or repository. A per-actor server-side request quota limits usage to 10 requests/minute and 50/day. The subsequent free-provider migration additionally caps AQARAK globally at 30 attempts/day and requires explicit Workers Free configuration; see [AI_CLOUDFLARE_FREE.md](AI_CLOUDFLARE_FREE.md). Keep disabled without affirmative configuration.
 4. Review the existing legacy customer/account scoping, verify no personal/financial data is exposed
    to system administrators, then test with authorized non-personal test accounts only.
 5. Only after these gates pass, merge and publish to the existing Cloudflare deployment.
