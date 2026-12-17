@@ -23,7 +23,7 @@ class AqarakApi {
   Future<dynamic> request(String path, {Json? body, String? token}) async {
     final url=Uri.parse('$base$path');
     final headers={'apikey':key,'Content-Type':'application/json',if(token!=null)'Authorization':'Bearer $token'};
-    final response=await (body==null?client.get(url,headers:headers):client.post(url,headers:headers,body:jsonEncode(body))).timeout(const Duration(seconds:25));
+    final response=await (body==null?client.get(url,headers:headers):client.post(url,headers:headers,body:jsonEncode(body))).timeout(Duration(seconds:path=='/functions/v1/aqarak-general-ai'?50:25));
     dynamic data;
     if(response.body.isNotEmpty){try{data=jsonDecode(response.body);}catch(_){}}
     if(response.statusCode<200||response.statusCode>=300) throw Exception(data is Map?(data['message']??data['msg']??'Request failed'):'Request failed');
@@ -53,8 +53,10 @@ class AqarakApi {
   Future<Json> contact([int? thread]) async=>(await rpc('aqarak_contact_read',{'p_thread':thread,'p_before':null})) as Json;
   Future<dynamic> action(String name,String action,Json data)=>rpc(name,{'p_action':action,'p_data':data});
   bool get aiAllowed=>['admin','manager','employee'].contains(role);
-  Future<Json> generalAi(List<Json> messages) async {if(!aiAllowed)throw StateError('Not authorized');return (await request('/functions/v1/aqarak-general-ai',body:{'consent':true,'messages':messages},token:await access())) as Json;}
+  Future<Json> generalAi(List<Json> messages,{Json? attachment}) async {if(!aiAllowed)throw StateError('Not authorized');return (await request('/functions/v1/aqarak-general-ai',body:{'consent':true,'messages':messages,if(attachment!=null)'attachment':attachment,if(attachment!=null)'fileConsent':true},token:await access())) as Json;}
   Future<Json> aiHistory([int? id]) async=>(await rpc('aqarak_ai_history',{'p_id':id})) as Json;
+  Future<Json> aiSearch(String query) async=>(await rpc('aqarak_ai_history_search',{'p_query':query})) as Json;
+  Future<bool> aiDelete(int id) async=>(await rpc('aqarak_ai_history_delete',{'p_id':id})) as bool;
   Future<int> aiSave(int? id,String question,String answer) async=>(await rpc('aqarak_ai_history_save',{'p_id':id,'p_question':question,'p_answer':answer,'p_source':'general-model'})) as int;
   Future<Json> aiMetrics() async=>(await rpc('aqarak_ai_metrics')) as Json;
   Future<void> toggleFavorite(int id) async {

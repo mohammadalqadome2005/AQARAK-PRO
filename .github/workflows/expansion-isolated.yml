@@ -42,6 +42,7 @@ jobs:
           psql -h localhost -U postgres -d aqarak_expansion_test -v ON_ERROR_STOP=1 -f tests/web-push.sql
           psql -h localhost -U postgres -d aqarak_expansion_test -v ON_ERROR_STOP=1 -f tests/scheduled-notices.sql
           psql -h localhost -U postgres -d aqarak_expansion_test -v ON_ERROR_STOP=1 -f tests/reservation-integrity.sql
+          psql -h localhost -U postgres -d aqarak_expansion_test -v ON_ERROR_STOP=1 -f tests/ai-history-management.sql
       - name: Rehearse restorable backup against fixture database
         run: bash tests/restore-rehearsal.sh
   browser:
@@ -79,6 +80,7 @@ jobs:
           psql -h localhost -U postgres -d aqarak_expansion_test -v ON_ERROR_STOP=1 -f tests/web-push.sql
           psql -h localhost -U postgres -d aqarak_expansion_test -v ON_ERROR_STOP=1 -f tests/scheduled-notices.sql
           psql -h localhost -U postgres -d aqarak_expansion_test -v ON_ERROR_STOP=1 -f tests/reservation-integrity.sql
+          psql -h localhost -U postgres -d aqarak_expansion_test -v ON_ERROR_STOP=1 -f tests/ai-history-management.sql
           python tests/workspace-operations-browser.py
       - run: python tests/expansion-browser.py
       - run: python tests/workspace_browser.py
