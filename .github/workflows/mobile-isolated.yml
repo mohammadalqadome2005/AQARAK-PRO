@@ -6,6 +6,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  SUPABASE_STAGE_URL: https://obsmjccfwsmsrothrkcz.supabase.co
+  SUPABASE_STAGE_PUBLISHABLE_KEY: sb_publishable_tZ5d5Xrlb7eUCrxAyKX3ag_DH2TnmG4
 jobs:
   android:
     runs-on: ubuntu-24.04
@@ -17,8 +20,14 @@ jobs:
           channel: stable
           cache: false
       - run: bash mobile/bootstrap.sh "$RUNNER_TEMP/aqarak-native"
-      - run: cd "$RUNNER_TEMP/aqarak-native" && flutter pub get && flutter analyze --no-fatal-infos && flutter test && flutter build apk --debug
+      - run: cd "$RUNNER_TEMP/aqarak-native" && flutter pub get && flutter analyze --no-fatal-infos && flutter test && flutter build apk --debug --dart-define=SUPABASE_URL="$SUPABASE_STAGE_URL" --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_STAGE_PUBLISHABLE_KEY"
       - run: test -s "$RUNNER_TEMP/aqarak-native/build/app/outputs/flutter-apk/app-debug.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AQARAK-STAGING-Android-debug
+          path: ${{ runner.temp }}/aqarak-native/build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 3
+          if-no-files-found: error
   ios:
     runs-on: macos-15
     timeout-minutes: 35
@@ -29,4 +38,4 @@ jobs:
           channel: stable
           cache: false
       - run: bash mobile/bootstrap.sh "$RUNNER_TEMP/aqarak-native"
-      - run: cd "$RUNNER_TEMP/aqarak-native" && flutter pub get && flutter analyze --no-fatal-infos && flutter test && flutter build ios --debug --simulator
+      - run: cd "$RUNNER_TEMP/aqarak-native" && flutter pub get && flutter analyze --no-fatal-infos && flutter test && flutter build ios --debug --simulator --dart-define=SUPABASE_URL="$SUPABASE_STAGE_URL" --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_STAGE_PUBLISHABLE_KEY"
