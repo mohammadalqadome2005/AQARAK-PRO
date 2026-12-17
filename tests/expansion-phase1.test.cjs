@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict');
+const {esc,fils,summary,state,roleAllowed,canPay,canManage}=require('../assets/expansion-phase1.js');
+const c={kind:'investment',total:100.005,installments:[{amount:25.001,paid:10.001,due_date:'2026-12-01'},{amount:75.004,paid:0,due_date:'2027-01-01'}]};
+assert.deepEqual(summary([c],'2026-12-17'),{total:100.005,paid:10.001,remaining:90.004,overdue:15,investment:100.005,investmentPaid:10.001});
+assert.deepEqual(summary([],'2026-12-17'),{total:0,paid:0,remaining:0,overdue:0,investment:0,investmentPaid:0});
+assert.equal(fils(0.001),1);
+assert.equal(esc('<img src=x onerror="x">'), '&lt;img src=x onerror=&quot;x&quot;&gt;');
+assert.equal(state(c,'2026-12-17'),'نشط');
+assert.equal(state({...c,end_date:'2026-12-16'},'2026-12-17'),'منتهي');
+assert.equal(state({...c,archived_at:'today'},'2026-12-17'),'مؤرشف');
+assert.equal(state({...c,installments:[{amount:1,paid:1}]},'2026-12-17'),'مكتمل السداد');
+assert.equal(canManage('manager'),true);
+for(const r of ['employee','customer','admin','accountant',undefined])assert.equal(canManage(r),false);
+for(const r of ['manager','accountant'])assert.equal(canPay(r),true);
+for(const r of ['employee','customer','admin',undefined])assert.equal(canPay(r),false);
+assert.equal(roleAllowed('admin'),false);
+assert.equal(roleAllowed('customer'),true);
+console.log('PASS phase 1: exact fils, outstanding/overdue/investment totals, statuses, HTML escaping and role controls');
