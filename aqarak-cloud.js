@@ -99,7 +99,18 @@ const AqarakCloud = (() => {
  }finally{signingOut=false}
  }
  async function discard(){if(running||pulling)throw Error("انتظر انتهاء العملية");const previous=queued,wasConflict=conflict;queued=null;conflict=false;try{if(!await pull(true))throw Error("تعذر استعادة البيانات")}catch(e){queued=previous;conflict=wasConflict;status(conflict?"conflict":"error","لم تتم الاستعادة؛ تغييراتك ما زالت محفوظة مؤقتًا.");throw e}}
- return {workspaceRead:()=>rpc("aqarak_workspace_read",{}),workspaceWrite:async(action,data)=>{await flush();return rpc("aqarak_workspace_write",{p_action:action,p_data:data})},workspaceDocument:id=>rpc("aqarak_workspace_document",{p_id:id}),generalAI:async data=>request("/functions/v1/aqarak-general-ai",{body:data,access:await fresh()}),expansionRead:()=>rpc("aqarak_expansion_read",{}),expansionWrite:async(action,data)=>{await flush();return rpc("aqarak_expansion_write",{p_action:action,p_data:data})},login,register,inviteStaff,restore,catalog,changed,flush,pull,logout,discard,pending:()=>queued?.next||null,hasPending:()=>!!(queued||running||conflict),isSignedIn:()=>!!session,revision:()=>revision};
+ function contactSubscribe(onEvent){
+  let socket,closed=false,beat=null,reconnect=null,refresh=null,ref=0;
+  const send=(topic,event,payload)=>socket?.readyState===1&&socket.send(JSON.stringify({topic,event,payload,ref:String(++ref)}));
+  const stop=()=>{clearInterval(beat);clearTimeout(refresh);clearTimeout(reconnect);if(socket){socket.onclose=null;socket.close();socket=null}};
+  async function start(){try{const token=await fresh();if(closed)return;socket=new WebSocket(base.replace(/^https:/,'wss:')+'/realtime/v1/websocket?apikey='+encodeURIComponent(key)+'&vsn=1.0.0');
+   const topic='realtime:aqarak-contact-events';socket.onopen=()=>{send(topic,'phx_join',{config:{broadcast:{self:false},presence:{key:''},postgres_changes:[{event:'INSERT',schema:'public',table:'aqarak_contact_events'}]},access_token:token});beat=setInterval(()=>send('phoenix','heartbeat',{}),25000);refresh=setTimeout(()=>{stop();start()},180000)};
+   socket.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==='postgres_changes')onEvent()}catch{}};
+   socket.onclose=()=>{stop();if(!closed)reconnect=setTimeout(start,5000)};
+  }catch{if(!closed)reconnect=setTimeout(start,5000)}}
+  start();return ()=>{closed=true;stop()};
+ }
+ return {contactRead:(thread=null,before=null)=>rpc("aqarak_contact_read",{p_thread:thread,p_before:before}),contactWrite:(action,data)=>rpc("aqarak_contact_write",{p_action:action,p_data:data}),contactAttachment:id=>rpc("aqarak_contact_attachment",{p_id:id}),contactSubscribe,workspaceRead:()=>rpc("aqarak_workspace_read",{}),workspaceWrite:async(action,data)=>{await flush();return rpc("aqarak_workspace_write",{p_action:action,p_data:data})},workspaceDocument:id=>rpc("aqarak_workspace_document",{p_id:id}),generalAI:async data=>request("/functions/v1/aqarak-general-ai",{body:data,access:await fresh()}),expansionRead:()=>rpc("aqarak_expansion_read",{}),expansionWrite:async(action,data)=>{await flush();return rpc("aqarak_expansion_write",{p_action:action,p_data:data})},login,register,inviteStaff,restore,catalog,changed,flush,pull,logout,discard,pending:()=>queued?.next||null,hasPending:()=>!!(queued||running||conflict),isSignedIn:()=>!!session,revision:()=>revision};
  }
  return {make,canon,payload};
 })();

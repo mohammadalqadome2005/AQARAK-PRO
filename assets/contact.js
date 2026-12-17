@@ -1,0 +1,61 @@
+/* Private, role-scoped communications. All data access is through authenticated RPCs. */
+(()=>{
+ 'use strict';
+ const T=(a,b)=>document.documentElement.lang==='en'?b:a,E=window.AqExpansion.esc;
+ const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
+ const option=(v,t)=>'<option value="'+E(v)+'">'+E(t)+'</option>';
+ const field=(k,l,v='',type='text',attrs='required')=>'<label>'+E(l)+'<input name="'+k+'" value="'+E(v)+'" type="'+type+'" '+attrs+'></label>';
+ const area=(k,l,v='',attrs='')=>'<label>'+E(l)+'<textarea name="'+k+'" '+attrs+'>'+E(v)+'</textarea></label>';
+ const select=(k,l,opts)=>'<label>'+E(l)+'<select name="'+k+'" required>'+opts.map(([v,t])=>option(v,t)).join('')+'</select></label>';
+ let stop=()=>{},active=null;
+ function button(t,fn){const b=make('button',t,'secondary');b.type='button';b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){const target=document.querySelector('#contact-error');if(target)target.textContent=e.message;else notify(e.message)}finally{b.disabled=false}};return b}
+ function editor(title,html,action,map){stop();aqShow(title,html,async(d,f)=>aqCloud.contactWrite(action,map?map(d,f):d));const bar=modal.querySelector('#aq-form > .aq-actions');if(bar){bar.firstElementChild.textContent=T('حفظ','Save');bar.lastElementChild.textContent=T('إلغاء','Cancel')}}
+ function newThread(data,kind){const people=data.contacts.filter(x=>kind!=='support'||x.role==='manager');if(!people.length)throw Error(T('لا يوجد مستلم مخول','No authorized recipient'));
+  editor(kind==='support'?T('طلب دعم','Support request'):T('محادثة جديدة','New chat'),select('other',T('المستلم','Recipient'),people.map(x=>[x.id,x.name]))+field('subject',T('الموضوع','Subject'),'','text','maxlength="160"')+field('property_id',T('معرف عقار متاح (اختياري)','Available property ID (optional)'),'','number','min="1"')+field('contract_id',T('معرف عقد مشترك (اختياري)','Shared contract ID (optional)'),'','number','min="1"')+field('investment_id',T('معرف استثمار مشترك (اختياري)','Shared investment ID (optional)'),'','number','min="1"'),'thread_create',d=>({...d,kind}));
+ }
+ async function encode(file){if(!file||file.size<1||file.size>1048576)throw Error(T('الحد الأقصى 1 MiB','Maximum attachment 1 MiB'));return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(file)})}
+ async function attachment(id){const d=await aqCloud.contactAttachment(id),b=new Blob([Uint8Array.from(atob(d.base64),s=>s.charCodeAt(0))],{type:d.media_type}),url=URL.createObjectURL(b),a=make('a');a.href=url;a.download=d.filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+ function campaign(c={}){
+  const utc=v=>v?new Date(v).toISOString().slice(0,16):new Date().toISOString().slice(0,16);
+  editor(T('إدارة الحملة','Manage campaign'),field('title',T('العنوان','Title'),c.title||'')+area('body',T('محتوى العرض','Offer content'),c.body||'','required maxlength="2000"')+field('property_id',T('معرف العقار (اختياري)','Property ID (optional)'),c.property_id||'','number','min="1"')+field('start_at',T('بداية UTC','Start UTC'),utc(c.start_at),'datetime-local')+field('end_at',T('نهاية UTC','End UTC'),utc(c.end_at),'datetime-local')+select('kind',T('النوع','Kind'),[[c.kind||'offer',c.kind||T('عرض','Offer')],['banner',T('إعلان','Banner')],['featured',T('عقار مميز','Featured')],['offer',T('عرض','Offer')]])+select('audience',T('الجمهور','Audience'),[[c.audience||'customer',c.audience||T('العملاء','Clients')],['all',T('الكل','All')],['customer',T('العملاء','Clients')],['manager',T('المدير','Manager')],['employee',T('الموظفون','Employees')],['accountant',T('المحاسب','Accountant')]])+'<label><input type="checkbox" name="enabled" '+(c.enabled?'checked':'')+'> '+T('مفعلة','Enabled')+'</label>','campaign_save',(d,f)=>({...d,id:c.id,start_at:d.start_at+':00Z',end_at:d.end_at+':00Z',enabled:f.elements.enabled.checked}));
+ }
+ function preferences(p){editor(T('تفضيلات الإشعارات','Notification preferences'),'<label><input type="checkbox" name="marketing" '+(p.marketing?'checked':'')+'> '+T('العروض','Offers')+'</label><label><input type="checkbox" name="reminders" '+(p.reminders?'checked':'')+'> '+T('التذكيرات','Reminders')+'</label>','preferences',(d,f)=>({marketing:f.elements.marketing.checked,reminders:f.elements.reminders.checked}))}
+ function card(host,title){const c=make('div',undefined,'card');c.append(make('h3',title));host.append(c);return c}
+ async function open(){
+  stop();const user=current(),role=user?.role;if(!['manager','employee','accountant','customer'].includes(role))return;
+  let data=await aqCloud.contactRead(),thread=null,older=[],through=null,refreshing=false,closed=false,recording=null,stream=null,voice=null,voiceTimer=null,pending=null,version=0;
+  if(current()?.username!==user.username)return;
+  aqShow(T('المحادثات والدعم والعروض','Messages, support & offers'),'<div id="aq-contact-host"></div>');const root=document.getElementById('aq-contact-host');
+  const bar=modal.querySelector('#aq-form > .aq-actions');if(bar)bar.firstElementChild.textContent=T('إغلاق','Close');
+  const error=make('p','','error');error.id='contact-error';error.setAttribute('role','alert');
+  const tools=make('div',undefined,'aq-actions'),list=make('div'),body=make('div'),notif=make('div'),offers=make('div');
+  root.append(error,tools,list,body,notif,offers);
+  tools.append(button(T('محادثة جديدة','New chat'),()=>newThread(data,'chat')),button(T('طلب دعم','Support request'),()=>newThread(data,'support')),button(T('التفضيلات','Preferences'),()=>preferences(data.preferences)));
+  if(role==='manager')tools.append(button(T('حملة جديدة','New campaign'),()=>campaign()));
+  const msgList=make('div'),search=make('input'),composer=make('div'),heading=make('h3'),text=make('textarea'),file=make('input'),send=button(T('إرسال','Send'),sendMessage),status=make('p'),more=button(T('رسائل أقدم','Older messages'),async()=>{const first=older[0]?.id||data.messages[0]?.id;if(!first)return;const previous=await aqCloud.contactRead(thread,first);older=[...previous.messages,...older];displayMessages()});
+  search.placeholder=T('بحث في الرسائل المحملة','Search loaded messages');search.oninput=()=>displayMessages();text.placeholder=T('اكتب رسالة','Write message');text.maxLength=4000;file.type='file';file.accept='application/pdf,image/png,image/jpeg,image/webp,text/plain,text/csv,audio/webm,audio/ogg,audio/mp4,audio/wav';
+  const record=button(T('تسجيل صوت','Record voice'),async()=>{
+   if(recording?.state==='recording'){recording.stop();return}
+   voice=null;stream=await navigator.mediaDevices.getUserMedia({audio:true});if(closed){stream.getTracks().forEach(t=>t.stop());return}
+   const type=['audio/webm','audio/ogg','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t));if(!type){stream.getTracks().forEach(t=>t.stop());throw Error(T('التسجيل غير مدعوم','Recording unsupported'))}
+   const chunks=[];recording=new MediaRecorder(stream,{mimeType:type,audioBitsPerSecond:24000});recording.ondataavailable=e=>chunks.push(e.data);recording.onstop=()=>{clearTimeout(voiceTimer);stream?.getTracks().forEach(t=>t.stop());stream=null;if(!closed){voice=new File(chunks,'voice.'+type.split('/')[1],{type});status.textContent=T('رسالة صوتية جاهزة للإرسال','Voice message ready');record.textContent=T('تسجيل صوت','Record voice')}};recording.start();record.textContent=T('إيقاف التسجيل','Stop recording');voiceTimer=setTimeout(()=>{if(recording?.state==='recording')recording.stop()},60000);
+  });
+  composer.append(text,file,record,status,send);body.append(heading,search,more,msgList,composer);body.hidden=true;
+  function displayMessages(){if(!thread)return;const q=search.value.trim().toLocaleLowerCase();msgList.replaceChildren();const unique=new Map([...older,...data.messages].map(m=>[m.id,m]));for(const m of unique.values()){if(q&&!((m.body+' '+(m.filename||'')).toLocaleLowerCase().includes(q)))continue;const c=card(msgList,m.author===data.actor?T('أنت','You'):T('الطرف الآخر','Other participant'));c.append(make('p',m.body),make('small',new Date(m.created_at).toLocaleString()+' · '+(m.read_at?T('مقروءة','Read'):T('مرسلة','Sent'))));if(m.filename)c.append(button(m.filename,()=>attachment(m.id)))}}
+  function display(){
+   list.replaceChildren();const l=card(list,T('المحادثات والتذاكر','Threads and tickets'));
+   for(const t of data.threads){const person=data.contacts.find(x=>x.id===t.other),label=(t.kind==='support'?T('دعم: ','Support: '):'')+(t.subject||person?.name||'#'+t.id)+' · '+t.unread;l.append(button(label,async()=>{if(recording?.state==='recording')throw Error(T('أوقف التسجيل أولاً','Stop recording first'));thread=t.id;older=[];pending=null;through=null;voice=null;text.value='';file.value='';status.textContent='';version++;body.hidden=false;await refresh()}))}
+   if(thread){const t=data.threads.find(x=>x.id===thread);if(!t){thread=null;body.hidden=true}else{heading.textContent=t.subject||data.contacts.find(x=>x.id===t.other)?.name||'#'+t.id;composer.hidden=t.state!=='open';if(t.kind==='support'&&role==='manager'&&t.state!=='closed'){heading.append(button(T('حل التذكرة','Resolve ticket'),async()=>{await aqCloud.contactWrite('support_state',{id:t.id,state:'resolved'});await refresh()}),button(T('إغلاق نهائي','Close ticket'),async()=>{await aqCloud.contactWrite('support_state',{id:t.id,state:'closed'});await refresh()}))}displayMessages()}}
+   notif.replaceChildren();const n=card(notif,T('الإشعارات','Notifications'));for(const event of data.events){const item=make('p',T(({message:'رسالة جديدة',chat:'محادثة',support:'دعم'}[event.kind]||event.kind),({message:'New message',chat:'Chat',support:'Support'}[event.kind]||event.kind))+' #'+event.entity_id+' · '+new Date(event.created_at).toLocaleString());if(!event.read_at)item.append(button(T('تحديد كمقروء','Mark read'),async()=>{await aqCloud.contactWrite('event_read',{id:event.id});await refresh()}));n.append(item)}
+   offers.replaceChildren();const o=card(offers,T('الحملات والعروض','Campaigns and offers'));for(const c of data.campaigns){const x=card(o,c.title);x.append(make('p',c.body));if(role==='manager'){x.append(make('small',T('مشاهدات','Views')+': '+c.views+' · '+T('تفاعلات','Clicks')+': '+c.clicks),button(T('تعديل','Edit'),()=>campaign(c)))}else{x.append(button(T('عرض التفاصيل','View details'),async()=>{await aqCloud.contactWrite('campaign_view',{id:c.id});await aqCloud.contactWrite('campaign_click',{id:c.id});status.textContent=c.body;notify(c.body)}));if(!seen.has(c.id)){seen.add(c.id);aqCloud.contactWrite('campaign_view',{id:c.id}).catch(()=>seen.delete(c.id))}}}
+  }
+  const seen=new Set();
+  async function refresh(){if(closed||refreshing||current()?.username!==user.username)return;refreshing=true;const v=version;try{const next=await aqCloud.contactRead(thread);if(closed||v!==version)return;data=next;const newest=data.messages.at(-1)?.id;if(thread&&newest&&newest!==through){await aqCloud.contactWrite('thread_read',{id:thread,through:newest});through=newest}display();error.textContent=''}catch(x){if(!closed)error.textContent=x.message}finally{refreshing=false;if(v!==version&&!closed)refresh()}}
+  async function sendMessage(){if(!thread||recording?.state==='recording')return;const f=voice||file.files[0];if(!text.value.trim()&&!f)return;if(!pending){const payload={thread_id:thread,request_id:crypto.randomUUID(),body:text.value};if(f){payload.filename=f.name;payload.media_type=f.type||'text/plain';payload.base64=await encode(f)}pending=payload}await aqCloud.contactWrite('message_send',pending);pending=null;text.value='';file.value='';voice=null;status.textContent=T('تم الإرسال','Sent');await refresh()}
+  const timer=setInterval(()=>{if(!modal.open||!root.isConnected||current()?.username!==user.username)stop();else refresh()},5000);
+  let unsubscribe=()=>{};try{unsubscribe=aqCloud.contactSubscribe?.(refresh)||unsubscribe}catch{}
+  stop=()=>{closed=true;clearInterval(timer);clearTimeout(voiceTimer);unsubscribe();if(recording?.state==='recording')recording.stop();stream?.getTracks().forEach(t=>t.stop());active=null};
+  modal.addEventListener('close',()=>{if(!root.isConnected||!modal.open)stop()},{once:true});active={refresh};display()
+ }
+ window.AqContact={open};
+})();

@@ -21,6 +21,9 @@ class Handler(SimpleHTTPRequestHandler):
     if method=="read": query,args="select public.aqarak_workspace_read()",()
     elif method=="write": query,args="select public.aqarak_workspace_write(%s,%s)",(data["action"],Jsonb(data["data"]))
     elif method=="document": query,args="select public.aqarak_workspace_document(%s)",(data["id"],)
+    elif method=="contactRead": query,args="select public.aqarak_contact_read(%s,%s)",(data.get("thread"),data.get("before"))
+    elif method=="contactWrite": query,args="select public.aqarak_contact_write(%s,%s)",(data["action"],Jsonb(data["data"]))
+    elif method=="contactAttachment": query,args="select public.aqarak_contact_attachment(%s)",(data["id"],)
     else: raise ValueError("unknown fixture RPC")
     result=conn.execute(query,args).fetchone()[0]
    code=200
@@ -39,6 +42,9 @@ extra="""
 workspaceRead:async()=>fixtureRPC({method:'read'}),
 workspaceWrite:async(action,data)=>fixtureRPC({method:'write',action,data}),
 workspaceDocument:async id=>fixtureRPC({method:'document',id}),
+contactRead:async(thread=null,before=null)=>fixtureRPC({method:'contactRead',thread,before,role}),
+contactWrite:async(action,data)=>fixtureRPC({method:'contactWrite',action,data,role}),
+contactAttachment:async id=>fixtureRPC({method:'contactAttachment',id,role}),
 """
 stub=stub.replace("restore:async",extra+"restore:async",1)
 # Closure role variable is provided by the existing fixture transport.
@@ -50,7 +56,7 @@ with sync_playwright() as p:
   context=browser.new_context(viewport={"width":1440,"height":900},service_workers="block",accept_downloads=True)
   page=context.new_page();page.route("**/aqarak-cloud.js",lambda route:route.fulfill(status=200,content_type="application/javascript",body=stub));page.route("https://**/*",lambda r:r.abort());page.route(url,lambda route:route.fulfill(status=200,content_type="text/html; charset=utf-8",body=html))
   page.goto(url);page.wait_for_function("typeof aqCloud !== 'undefined' && !aqStarting");page.evaluate("(r)=>aqCloud._testLogin(r)",role)
-  entry=page.locator("[data-workspace-entry] button");dialog=page.locator("#modal")
+  entry=page.locator("[data-workspace-entry] [data-workspace-operations]");dialog=page.locator("#modal")
   if role=="admin":
    assert entry.count()==0
   else:
@@ -74,6 +80,20 @@ with sync_playwright() as p:
     assert d.value.path().read_bytes()==b"%PDF-1.4\n"
     assert dialog.get_by_role("button",name="إرفاق مستند",exact=True).count()==0
    if role=="employee": assert dialog.get_by_role("button",name="تسجيل مقبوض",exact=True).count()==0
+  if role in ["customer","employee"]:
+   dialog.evaluate("el=>el.close()")
+   page.locator("[data-workspace-entry] button").nth(1).click()
+   dialog.get_by_role("button",name="Fixture enquiry",exact=False).click()
+   expect(dialog.get_by_text("Hello from client",exact=True)).to_be_visible()
+   if role=="customer":
+    dialog.locator("textarea").fill("Browser message to employee")
+    dialog.get_by_role("button",name="إرسال",exact=True).click()
+    expect(dialog.get_by_text("Browser message to employee",exact=True)).to_be_visible()
+   else:
+    expect(dialog.get_by_text("Browser message to employee",exact=True)).to_be_visible()
+    with page.expect_download() as d: dialog.get_by_role("button",name="test.pdf",exact=True).click()
+    assert d.value.path().read_bytes()==b"%PDF-1.4\n"
+   print("PASS private messaging browser/database:",role,flush=True)
   print("PASS workspace browser/database:",role,flush=True);context.close()
  browser.close()
 server.shutdown()
