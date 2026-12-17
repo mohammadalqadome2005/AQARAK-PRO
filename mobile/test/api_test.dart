@@ -1,7 +1,28 @@
+import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:aqarak_mobile/api.dart';
 import 'package:aqarak_mobile/main.dart';
 void main(){
  test('maps existing username to existing authentication convention',(){expect(AqarakApi.emailFor(' Fixture_1 '),'aqarak-fixture_1@example.com');expect(AqarakApi.emailFor('a@example.org'),'a@example.org');expect(()=>AqarakApi.emailFor('bad user'),throwsFormatException);});
  test('request IDs are valid and distinct',(){expect(uuid(),matches(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')));expect(uuid(),isNot(uuid()));});
+ test('fixture auth verification, scoped favorite and optimistic conflict',()async{
+  bool conflict=false, sawCommit=false;final client=MockClient((request)async{
+   final path=request.url.path;dynamic body;
+   if(path=='/auth/v1/token'){
+    expect(jsonDecode(request.body)['email'],'aqarak-fixture_client@example.com');
+    body={'access_token':'fixture-token','refresh_token':'fixture-refresh','expires_at':DateTime.now().millisecondsSinceEpoch~/1000+3600,'user':{'id':'fixture-id'}};
+   }else if(path=='/auth/v1/user'){
+    expect(request.headers['Authorization'],'Bearer fixture-token');body={'id':'fixture-id','app_metadata':{'aqarak_demo':true,'aqarak_username':'fixture_client','aqarak_role':'customer'}};
+   }else if(path.endsWith('aqarak_demo_read')){
+    expect(request.headers['Authorization'],'Bearer fixture-token');body={'revision':7,'payload':{'properties':[{'id':2,'status':'available'}],'favorites':[]}};
+   }else if(path.endsWith('aqarak_demo_commit')){
+    final sent=jsonDecode(request.body);expect(sent['p_expected_revision'],7);expect(sent['p_payload']['favorites'],[{'username':'fixture_client','property_id':2}]);sawCommit=true;body=conflict?{'conflict':true}:{'revision':8};
+   }else{throw StateError('Unexpected fixture request');}
+   return http.Response(jsonEncode(body),200);
+  });
+  final api=AqarakApi(client:client,baseUrl:'https://fixture.invalid',publishableKey:'fixture-key');await api.login('fixture_client','synthetic-password');expect(api.role,'customer');
+  await api.toggleFavorite(2);expect(sawCommit,true);conflict=true;await expectLater(api.toggleFavorite(2),throwsA(isA<Exception>()));
+ });
 }
