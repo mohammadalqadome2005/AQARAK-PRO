@@ -1,4 +1,4 @@
-"""Real hosted staging Auth/RPC/browser smoke acceptance; never production."""
+"""Real hosted staging Auth/RPC/browser smoke acceptance; never production. Require rendered role dashboard after Auth."""
 import json, os, re, subprocess, threading, urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -49,6 +49,7 @@ try:
                 page.locator("#login-pass").fill(c["password"])
                 page.locator(".sign-in").click()
                 page.wait_for_function("name=>aqCloud.isSignedIn() && current()?.username===name",arg=c["username"],timeout=45000)
+                page.wait_for_function("()=>!!document.querySelector('#main, .storefront main')",timeout=15000)
             except Exception:
                 context.close()
                 raise RuntimeError("Hosted browser login failed for "+role) from None
