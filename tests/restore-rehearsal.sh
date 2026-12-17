@@ -11,11 +11,7 @@ pg_dump "${host[@]}" --format=custom --no-owner -d "$src" > "$backup"
 createdb "${host[@]}" "$dst"
 pg_restore "${host[@]}" --exit-on-error --no-owner -d "$dst" "$backup"
 snapshot(){
- psql "${host[@]}" -d "$1" -At -v ON_ERROR_STOP=1 <<'SQL'
- with tables as (select n.nspname,c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and n.nspname in('aqarak_internal','public','auth'))
- select format('select %L, count(*), md5(coalesce(string_agg(md5(to_jsonb(t)::text),'''' order by md5(to_jsonb(t)::text)),'''')) from %I.%I t;',nspname||'.'||relname,nspname,relname) from tables order by nspname,relname
- \gexec
-SQL
+ psql "${host[@]}" -d "$1" -X -Atq -v ON_ERROR_STOP=1 -f scripts/backup-snapshot.sql
 }
 snapshot "$src" > "$backup.before"
 snapshot "$dst" > "$backup.after"
