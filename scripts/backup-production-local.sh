@@ -7,16 +7,11 @@ for cmd in supabase gpg tar sha256sum; do
 done
 [[ -t 0 ]] || { echo 'Run interactively on the owner workstation.' >&2; exit 1; }
 echo 'AQARAK production backup only; no migration or restore.'
-printf 'Paste the official production PostgreSQL connection URI (hidden): '
-IFS= read -r -s DB_URL
-printf '\n'
-case "$DB_URL" in
-  postgres://*|postgresql://*) ;;
-  *) echo 'Invalid PostgreSQL connection URI.' >&2; exit 1;;
-esac
-[[ "$DB_URL" == *'zfqrrrnaoqpfiaslpfby'* && "$DB_URL" != *'obsmjccfwsmsrothrkcz'* ]] || {
- echo 'Incorrect production project; stopped.' >&2; exit 1;
-}
+echo 'Use the official CLI account authentication first: supabase login'
+echo 'No database password change is performed. The CLI may still require it.'
+echo 'If the CLI cannot obtain access, stop; do not reset a password.'
+read -r -p 'Type BACKUP after signing into the official CLI: ' READY
+[[ "$READY" == 'BACKUP' ]] || exit 1
 # Require an explicitly chosen local destination outside the source checkout.
 printf 'Enter an absolute path to a private local backup directory: '
 IFS= read -r DEST
@@ -27,14 +22,19 @@ fi
 OUT="$(mktemp -d "$DEST/aqarak-private-XXXXXXXX")"
 chmod 700 "$OUT"
 echo "Private working directory: $OUT"
+# Recent CLI supports explicit --remote=project-ref; never guess a linked target.
+if ! supabase db dump --help | grep -q -- "--remote"; then
+ echo "Update to the current official Supabase CLI; no backup attempted." >&2; exit 1
+fi
+unset SUPABASE_DB_PASSWORD
+cd "$OUT"
 # Supabase CLI uses a local container; run during an approved quiet backup window.
 # Each command must succeed; this is a logical backup, not a single atomic PITR snapshot.
-supabase db dump --db-url "$DB_URL" -f "$OUT/roles.sql" --role-only
-supabase db dump --db-url "$DB_URL" -f "$OUT/schema.sql"
-supabase db dump --db-url "$DB_URL" -f "$OUT/data.sql" --use-copy --data-only -x storage.buckets_vectors -x storage.vector_indexes
-supabase db dump --db-url "$DB_URL" -f "$OUT/migration-history-schema.sql" --schema supabase_migrations
-supabase db dump --db-url "$DB_URL" -f "$OUT/migration-history-data.sql" --schema supabase_migrations --use-copy --data-only
-unset DB_URL
+supabase db dump --remote=zfqrrrnaoqpfiaslpfby -f "$OUT/roles.sql" --role-only
+supabase db dump --remote=zfqrrrnaoqpfiaslpfby -f "$OUT/schema.sql"
+supabase db dump --remote=zfqrrrnaoqpfiaslpfby -f "$OUT/data.sql" --use-copy --data-only -x storage.buckets_vectors -x storage.vector_indexes
+supabase db dump --remote=zfqrrrnaoqpfiaslpfby -f "$OUT/migration-history-schema.sql" --schema supabase_migrations
+supabase db dump --remote=zfqrrrnaoqpfiaslpfby -f "$OUT/migration-history-data.sql" --schema supabase_migrations --use-copy --data-only
 for name in roles.sql schema.sql data.sql migration-history-schema.sql migration-history-data.sql; do
  [[ -s "$OUT/$name" ]] || { echo "Missing backup component: $name" >&2; exit 1; }
 done
