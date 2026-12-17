@@ -1,0 +1,34 @@
+name: AQARAK staging-only deployment bundle
+on:
+  push:
+    branches: [feature/aqarak-expansion-phase1]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: aqarak-stage-build
+  cancel-in-progress: true
+jobs:
+  package:
+    if: github.ref == 'refs/heads/feature/aqarak-expansion-phase1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test rejection of accidental production references
+        run: python tests/staging-bundle-guards.py
+      - name: Prepare isolated public assets
+        run: python scripts/prepare_staging.py
+      - name: Verify deployment marker and make uploadable ZIP
+        run: |
+          python scripts/verify_staging_bundle.py dist --commit "$GITHUB_SHA"
+          python -m zipfile -c AQARAK-STAGING-PAGES.zip dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AQARAK-STAGING-PAGES
+          path: AQARAK-STAGING-PAGES.zip
+          if-no-files-found: error
+          retention-days: 7
