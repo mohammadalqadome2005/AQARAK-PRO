@@ -74,7 +74,8 @@ with sync_playwright() as p:
             assert page.evaluate("window.fixtureAIRequest.consent===true && window.fixtureAIRequest.messages[0].content==='مرحبا'")
         if role=="manager":
             page.locator("#modal").evaluate("el=>{if(el.open)el.close()}")
-            page.evaluate("go('home');document.documentElement.lang='en'")
+            page.evaluate("go('home');aqSetLanguage('en')")
+            page.wait_for_function("document.documentElement.lang==='en'")
             page.locator("[data-expansion-entry] button").click()
             expect(page.locator("#modal h2")).to_have_text("Projects, contracts & installments")
             expect(page.locator("#modal").get_by_text("Contract value",exact=True)).to_be_visible()
