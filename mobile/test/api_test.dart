@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:aqarak_mobile/api.dart';
 import 'package:aqarak_mobile/main.dart';
+import 'package:aqarak_mobile/native_finance.dart';
 void main(){
  test('maps existing username to existing authentication convention',(){expect(AqarakApi.emailFor(' Fixture_1 '),'aqarak-fixture_1@example.com');expect(AqarakApi.emailFor('a@example.org'),'a@example.org');expect(()=>AqarakApi.emailFor('bad user'),throwsFormatException);});
  test('request IDs are valid and distinct',(){expect(uuid(),matches(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')));expect(uuid(),isNot(uuid()));});
@@ -49,5 +51,71 @@ void main(){
   api.role='employee';final parts=<String>[];
   final result=await api.generalAi([{'role':'user','content':'6*7?'}],onChunk:parts.add);
   expect(parts,['4','2']);expect(result['answer'],'42');
+ });
+
+ test('manual development builds default to staging and reject other origins',(){
+  final api=AqarakApi();
+  expect(api.base,AqarakApi.stageBase);
+  expect(api.key,AqarakApi.stageKey);
+  expect(()=>AqarakApi(baseUrl:'https://production.invalid'),throwsStateError);
+ });
+ test('simultaneous native refresh requests use one refresh token exchange',()async{
+  final gate=Completer<void>();var calls=0;
+  final client=MockClient((request)async{
+   expect(request.url.queryParameters['grant_type'],'refresh_token');
+   calls++;await gate.future;
+   return http.Response(jsonEncode({'access_token':'new-token','refresh_token':'new-refresh','expires_at':DateTime.now().millisecondsSinceEpoch~/1000+3600}),200);
+  });
+  final api=AqarakApi(client:client,baseUrl:'https://fixture.invalid',publishableKey:'fixture');
+  api.session={'access_token':'old-token','refresh_token':'old-refresh','expires_at':0};
+  final one=api.access(),two=api.access();gate.complete();
+  expect(await Future.wait([one,two]),['new-token','new-token']);expect(calls,1);
+ });
+ test('late refresh cannot restore a logged-out session',()async{
+  final gate=Completer<void>();
+  final client=MockClient((request)async{
+   if(request.url.path.endsWith('/logout'))return http.Response('',204);
+   await gate.future;
+   return http.Response(jsonEncode({'access_token':'late-token','refresh_token':'late-refresh','expires_at':99999999999}),200);
+  });
+  final api=AqarakApi(client:client,baseUrl:'https://fixture.invalid',publishableKey:'fixture');
+  api.role='manager';api.session={'access_token':'old','refresh_token':'old-refresh','expires_at':0};
+  final pending=api.access();
+  final assertion=expectLater(pending,throwsStateError);
+  await api.logout();
+  gate.complete();
+  await assertion;
+  expect(api.session,isNull);expect(api.role,isNull);
+ });
+ test('in-flight scoped response is discarded after logout',()async{
+  final started=Completer<void>(),gate=Completer<void>();
+  final client=MockClient((request)async{
+   if(request.url.path.endsWith('/logout'))return http.Response('',204);
+   started.complete();await gate.future;
+   return http.Response('{"private":"fixture"}',200);
+  });
+  final api=AqarakApi(client:client,baseUrl:'https://fixture.invalid',publishableKey:'fixture');
+  api.session={'access_token':'old','expires_at':DateTime.now().millisecondsSinceEpoch~/1000+3600};
+  final pending=api.workspace();
+  final assertion=expectLater(pending,throwsStateError);
+  await started.future;await api.logout();gate.complete();await assertion;
+  expect(api.session,isNull);
+ });
+ test('exact fils calculations and duplicate-ledger protection',(){
+  expect(parseFils('100.005'),100005);
+  expect(parseFils(0.125),125);
+  expect(decimalJod(100005),'100.005');
+  expect(()=>parseFils('0.0001'),throwsFormatException);
+  final totals=PortfolioTotals.fromReport({'contracts':[{'total':100.005,'installments':[{'paid':10.005}]}],
+   'independent_investments':[{'commitment':25,'paid':5,'status':'active'},
+    {'commitment':100.005,'paid':10.005,'contract_id':1,'status':'active'},
+    {'commitment':90,'paid':0,'status':'cancelled'}]});
+  expect(totals.commitment,125005);expect(totals.collected,15005);expect(totals.outstanding,110000);
+ });
+ test('retry identifier reused until acknowledgement',(){
+  final ids=RetryIds();
+  final id=ids.id('receipt:1:5000');
+  expect(ids.id('receipt:1:5000'),id);expect(ids.id('receipt:1:6000'),isNot(id));
+  ids.acknowledge('receipt:1:5000');expect(ids.id('receipt:1:5000'),isNot(id));
  });
 }
