@@ -1,5 +1,5 @@
 # AQARAK — Workers AI Free setup (staged)
-This integration is disabled by default. Do not deploy, apply migrations to production or enable until the owner authorizes the approved staging/release procedure.
+The staging integration has been configured by the owner and verified with actual Arabic/English responses and synthetic CSV-text analysis. Production remains unapproved; no production deployment is performed.
 
 ## Free provider
 Choose **Cloudflare Workers AI on Workers Free**, not Workers Paid, AI Gateway prepaid credits, or another paid model. The current free allocation is 10,000 neurons per UTC day shared by Workers AI requests in the account. Cloudflare rejects requests after its free limit, provided the account remains on Workers Free. The application cannot introspect the account billing plan; the owner must verify the plan and never upgrade it without approval. See https://developers.cloudflare.com/workers-ai/platform/pricing/.
@@ -27,5 +27,5 @@ Token setup: https://developers.cloudflare.com/workers-ai/get-started/rest-api/.
 - 30 provider attempts per UTC day across all AQARAK users, atomically enforced in PostgreSQL, plus existing per-actor limit (10/min and 50/day). Failed provider attempts count; no automatic retries or paid fallback. The shared limit is deliberately conservative and is not a conversion into exact neurons.
 - At most 8,000 UTF-8 bytes of conversation and 600 output tokens per request. Cloudflare account-level free allocation remains the final hard limit.
 - Only the existing authorized admin/manager/employee roles, verified current session and user consent. General mode sends no automatic customer, contract, or finance records, passwords, files or Supabase access tokens. Never paste sensitive information into general chat.
-- Cloudflare receives an externally processed prompt only after consent. Ordinary inference content is not used for model training, per Cloudflare's data policy; that is not permission to send private AQARAK records. No durable chat history, AI file analysis or office-data retrieval is claimed by this change.
-- Real provider test requires the owner's token and authorized test environment; mock transport tests cannot prove provider availability or response quality.
+- Cloudflare receives an externally processed prompt only after consent. Ordinary inference content is not used for model training, per Cloudflare's data policy; that is not permission to send private AQARAK records. The additive history migration stores private chat history, supports deliberately scoped deterministic metrics and the browser supports small UTF-8 TXT/CSV text extraction with explicit consent; unrestricted files and live external search are not supported.
+- The hosted staging test with the owner-configured token passed; see STAGING_ACCEPTANCE.md. Cloudflare account billing settings remain under the owner’s control.

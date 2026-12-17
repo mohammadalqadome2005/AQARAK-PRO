@@ -103,10 +103,10 @@ const AqarakCloud = (() => {
  async function discard(){if(running||pulling)throw Error("انتظر انتهاء العملية");const previous=queued,wasConflict=conflict;queued=null;conflict=false;try{if(!await pull(true))throw Error("تعذر استعادة البيانات")}catch(e){queued=previous;conflict=wasConflict;status(conflict?"conflict":"error","لم تتم الاستعادة؛ تغييراتك ما زالت محفوظة مؤقتًا.");throw e}}
  function contactSubscribe(onEvent){
   let socket,closed=false,beat=null,reconnect=null,refresh=null,ref=0;
-  const send=(topic,event,payload)=>socket?.readyState===1&&socket.send(JSON.stringify({topic,event,payload,ref:String(++ref)}));
+  const send=(topic,event,payload)=>{if(socket?.readyState!==1)return;const id=String(++ref);socket.send(JSON.stringify({topic,event,payload,ref:id,...(event==='phx_join'?{join_ref:id}:{})}))};
   const stop=()=>{clearInterval(beat);clearTimeout(refresh);clearTimeout(reconnect);if(socket){socket.onclose=null;socket.close();socket=null}};
   async function start(){try{const token=await fresh();if(closed)return;socket=new WebSocket(base.replace(/^https:/,'wss:')+'/realtime/v1/websocket?apikey='+encodeURIComponent(key)+'&vsn=1.0.0');
-   const topic='realtime:aqarak-contact-events';socket.onopen=()=>{send(topic,'phx_join',{config:{broadcast:{self:false},presence:{key:''},postgres_changes:[{event:'INSERT',schema:'public',table:'aqarak_contact_events'}]},access_token:token});beat=setInterval(()=>send('phoenix','heartbeat',{}),25000);refresh=setTimeout(()=>{stop();start()},180000)};
+   const topic='realtime:aqarak-contact-events';socket.onopen=()=>{send(topic,'phx_join',{config:{broadcast:{self:false,ack:false},presence:{enabled:false,key:''},private:false,postgres_changes:[{event:'INSERT',schema:'public',table:'aqarak_contact_events'}]},access_token:token});beat=setInterval(()=>send('phoenix','heartbeat',{}),25000);refresh=setTimeout(()=>{stop();start()},180000)};
    socket.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==='postgres_changes')onEvent()}catch{}};
    socket.onclose=()=>{stop();if(!closed)reconnect=setTimeout(start,5000)};
   }catch{if(!closed)reconnect=setTimeout(start,5000)}}

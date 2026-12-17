@@ -52,6 +52,11 @@ class AqarakApi {
   Future<Json> workspace() async=>(await rpc('aqarak_workspace_read')) as Json;
   Future<Json> contact([int? thread]) async=>(await rpc('aqarak_contact_read',{'p_thread':thread,'p_before':null})) as Json;
   Future<dynamic> action(String name,String action,Json data)=>rpc(name,{'p_action':action,'p_data':data});
+  bool get aiAllowed=>['admin','manager','employee'].contains(role);
+  Future<Json> generalAi(List<Json> messages) async {if(!aiAllowed)throw StateError('Not authorized');return (await request('/functions/v1/aqarak-general-ai',body:{'consent':true,'messages':messages},token:await access())) as Json;}
+  Future<Json> aiHistory([int? id]) async=>(await rpc('aqarak_ai_history',{'p_id':id})) as Json;
+  Future<int> aiSave(int? id,String question,String answer) async=>(await rpc('aqarak_ai_history_save',{'p_id':id,'p_question':question,'p_answer':answer,'p_source':'general-model'})) as int;
+  Future<Json> aiMetrics() async=>(await rpc('aqarak_ai_metrics')) as Json;
   Future<void> toggleFavorite(int id) async {
     if(role!='customer')throw Exception('Customer only');
     final state=await snapshot(),p=state['payload'] as Json;

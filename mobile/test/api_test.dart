@@ -25,4 +25,18 @@ void main(){
   final api=AqarakApi(client:client,baseUrl:'https://fixture.invalid',publishableKey:'fixture-key');await api.login('fixture_client','synthetic-password');expect(api.role,'customer');
   await api.toggleFavorite(2);expect(sawCommit,true);conflict=true;await expectLater(api.toggleFavorite(2),throwsA(isA<Exception>()));
  });
+ test('AI role guard, explicit consent and bearer authorization',()async{
+  bool invoked=false;
+  final client=MockClient((request)async{
+   invoked=true;expect(request.url.path,'/functions/v1/aqarak-general-ai');
+   expect(request.headers['Authorization'],'Bearer fixture-token');
+   expect(jsonDecode(request.body),{'consent':true,'messages':[{'role':'user','content':'Hello'}]});
+   return http.Response(jsonEncode({'answer':'Fixture response','source':'general-model'}),200);
+  });
+  final api=AqarakApi(client:client,baseUrl:'https://fixture.invalid',publishableKey:'fixture-publishable');
+  api.session={'access_token':'fixture-token','expires_at':DateTime.now().millisecondsSinceEpoch~/1000+3600};
+  api.role='customer';await expectLater(api.generalAi([{'role':'user','content':'Hello'}]),throwsStateError);expect(invoked,false);
+  api.role='manager';expect((await api.generalAi([{'role':'user','content':'Hello'}]))['answer'],'Fixture response');expect(invoked,true);
+ });
+
 }
