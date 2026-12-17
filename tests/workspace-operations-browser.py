@@ -24,6 +24,8 @@ class Handler(SimpleHTTPRequestHandler):
     elif method=="contactRead": query,args="select public.aqarak_contact_read(%s,%s)",(data.get("thread"),data.get("before"))
     elif method=="contactWrite": query,args="select public.aqarak_contact_write(%s,%s)",(data["action"],Jsonb(data["data"]))
     elif method=="contactAttachment": query,args="select public.aqarak_contact_attachment(%s)",(data["id"],)
+    elif method=="callRead": query,args="select public.aqarak_call_read()",()
+    elif method=="callWrite": query,args="select public.aqarak_call_write(%s,%s)",(data["action"],Jsonb(data["data"]))
     else: raise ValueError("unknown fixture RPC")
     result=conn.execute(query,args).fetchone()[0]
    code=200
@@ -42,6 +44,8 @@ extra="""
 workspaceRead:async()=>fixtureRPC({method:'read'}),
 workspaceWrite:async(action,data)=>fixtureRPC({method:'write',action,data}),
 workspaceDocument:async id=>fixtureRPC({method:'document',id}),
+callRead:async()=>fixtureRPC({method:"callRead",role}),
+callWrite:async(action,data)=>fixtureRPC({method:"callWrite",action,data,role}),
 contactRead:async(thread=null,before=null)=>fixtureRPC({method:'contactRead',thread,before,role}),
 contactWrite:async(action,data)=>fixtureRPC({method:'contactWrite',action,data,role}),
 contactAttachment:async id=>fixtureRPC({method:'contactAttachment',id,role}),
@@ -51,7 +55,7 @@ stub=stub.replace("restore:async",extra+"restore:async",1)
 stub=stub.replace("workspaceRead:async()=>fixtureRPC({method:'read'})","workspaceRead:async()=>fixtureRPC({method:'read',role})").replace("fixtureRPC({method:'write',action,data})","fixtureRPC({method:'write',action,data,role})").replace("fixtureRPC({method:'document',id})","fixtureRPC({method:'document',id,role})")
 stub+="\nasync function fixtureRPC(data){const r=await fetch('/fixture/rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw Error(j.error);return j}"
 with sync_playwright() as p:
- browser=p.chromium.launch()
+ browser=p.chromium.launch(args=["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"])
  for role in ["manager","accountant","customer","employee","admin"]:
   context=browser.new_context(viewport={"width":1440,"height":900},service_workers="block",accept_downloads=True)
   page=context.new_page();page.route("**/aqarak-cloud.js",lambda route:route.fulfill(status=200,content_type="application/javascript",body=stub));page.route("https://**/*",lambda r:r.abort());page.route(url,lambda route:route.fulfill(status=200,content_type="text/html; charset=utf-8",body=html))
@@ -95,5 +99,24 @@ with sync_playwright() as p:
     assert d.value.path().read_bytes()==b"%PDF-1.4\n"
    print("PASS private messaging browser/database:",role,flush=True)
   print("PASS workspace browser/database:",role,flush=True);context.close()
+ # Independent browser sessions exchange actual SDP over the fixture PostgreSQL RPC.
+ peers=[]
+ for role in ["customer","employee"]:
+  context=browser.new_context(viewport={"width":1440,"height":900},service_workers="block",permissions=["camera","microphone"])
+  page=context.new_page();page.route("**/aqarak-cloud.js",lambda route:route.fulfill(status=200,content_type="application/javascript",body=stub));page.route("https://**/*",lambda r:r.abort());page.route(url,lambda route:route.fulfill(status=200,content_type="text/html; charset=utf-8",body=html))
+  page.goto(url);page.wait_for_function("typeof aqCloud !== 'undefined' && !aqStarting");page.evaluate("(r)=>aqCloud._testLogin(r)",role)
+  page.locator("[data-workspace-entry] button").nth(1).click()
+  peers.append((context,page))
+ caller,callee=peers[0][1],peers[1][1]
+ caller.locator("#modal").get_by_role("button",name="Fixture enquiry",exact=False).click()
+ caller.locator("#modal").get_by_role("button",name="مكالمة مرئية",exact=True).click()
+ callee.locator("#modal").get_by_role("button",name="المكالمات",exact=True).click()
+ callee.locator("#modal").get_by_role("button",name="قبول",exact=True).click(timeout=20000)
+ for page in [caller,callee]:
+  page.wait_for_function("""()=>{const v=document.querySelectorAll('#aq-call-host video')[1];return v?.srcObject?.getVideoTracks().some(t=>t.readyState==='live')&&v?.srcObject?.getAudioTracks().some(t=>t.readyState==='live')&&v.readyState>=2}""",timeout=30000)
+ caller.locator("#modal").get_by_role("button",name="إنهاء",exact=True).click()
+ callee.wait_for_function("!document.querySelectorAll('#aq-call-host video')[1]?.srcObject",timeout=15000)
+ print("PASS two browser WebRTC audio/video media and hangup (synthetic devices, local network)",flush=True)
+ for context,page in peers: context.close()
  browser.close()
 server.shutdown()
