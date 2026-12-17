@@ -25,6 +25,9 @@ class Handler(SimpleHTTPRequestHandler):
     elif method=="contactWrite": query,args="select public.aqarak_contact_write(%s,%s)",(data["action"],Jsonb(data["data"]))
     elif method=="contactAttachment": query,args="select public.aqarak_contact_attachment(%s)",(data["id"],)
     elif method=="callRead": query,args="select public.aqarak_call_read()",()
+    elif method=="aiHistory": query,args="select public.aqarak_ai_history(%s)",(data.get("id"),)
+    elif method=="aiHistorySave": query,args="select public.aqarak_ai_history_save(%s,%s,%s,%s)",(data.get("id"),data["question"],data["answer"],data["source"])
+    elif method=="aiMetrics": query,args="select public.aqarak_ai_metrics()",()
     elif method=="callWrite": query,args="select public.aqarak_call_write(%s,%s)",(data["action"],Jsonb(data["data"]))
     else: raise ValueError("unknown fixture RPC")
     result=conn.execute(query,args).fetchone()[0]
@@ -44,6 +47,10 @@ extra="""
 workspaceRead:async()=>fixtureRPC({method:'read'}),
 workspaceWrite:async(action,data)=>fixtureRPC({method:'write',action,data}),
 workspaceDocument:async id=>fixtureRPC({method:'document',id}),
+aiHistory:async id=>fixtureRPC({method:"aiHistory",id,role}),
+aiHistorySave:async(id,question,answer,source)=>fixtureRPC({method:"aiHistorySave",id,question,answer,source,role}),
+aiMetrics:async()=>fixtureRPC({method:"aiMetrics",role}),
+generalAI:async data=>{window.lastFixtureAI=data;return {answer:"Fixture response to file",source:"general-model"}},
 callRead:async()=>fixtureRPC({method:"callRead",role}),
 callWrite:async(action,data)=>fixtureRPC({method:"callWrite",action,data,role}),
 contactRead:async(thread=null,before=null)=>fixtureRPC({method:'contactRead',thread,before,role}),
@@ -73,6 +80,10 @@ with sync_playwright() as p:
     entry.click();expect(dialog.get_by_text("Updated through browser",exact=False)).to_be_visible()
     with page.expect_download() as d: dialog.get_by_role("button",name="Excel",exact=True).click()
     file=d.value.path();assert file.read_bytes()[:2]==b"PK"
+    expect(dialog.get_by_text("تقويم الأقساط",exact=True)).to_be_visible()
+    expect(dialog.get_by_text("مؤشرات الأداء",exact=True)).to_be_visible()
+    with page.expect_download() as recv: dialog.get_by_role("button",name="CSV المقبوضات",exact=True).click()
+    assert recv.value.path().read_bytes().startswith(b"\xef\xbb\xbf")
    if role=="accountant":
     dialog.get_by_role("button",name="تسجيل مقبوض",exact=True).click()
     dialog.locator("[name=amount]").fill("1.001")
@@ -84,6 +95,20 @@ with sync_playwright() as p:
     assert d.value.path().read_bytes()==b"%PDF-1.4\n"
     assert dialog.get_by_role("button",name="إرفاق مستند",exact=True).count()==0
    if role=="employee": assert dialog.get_by_role("button",name="تسجيل مقبوض",exact=True).count()==0
+  if role=="manager":
+   dialog.evaluate("el=>el.close()")
+   page.evaluate("go('agentAI')")
+   page.locator("[data-aq-general-ai] button").click()
+   expect(page.locator("#aq-ai-saved")).to_contain_text("Fixture prompt")
+   page.locator("#aq-ai-metrics").click()
+   expect(page.locator("#aq-general-status")).to_contain_text("ضمن صلاحيات الحساب")
+   page.locator("#aq-general-input").fill("Summarize this fixture")
+   page.locator("#aq-ai-file").set_input_files({"name":"fixture.txt","mimeType":"text/plain","buffer":b"synthetic file contents"})
+   page.locator("#aq-general-consent").check();page.locator("#aq-general-send").click()
+   expect(page.locator("#aq-general-history")).to_contain_text("Fixture response to file")
+   page.wait_for_function("window.lastFixtureAI.messages.at(-1).content.includes('synthetic file contents')")
+   expect(page.locator("#aq-ai-saved")).to_contain_text("Summarize this fixture")
+   print("PASS AI history browser/database with consented fixture-model response",flush=True)
   if role in ["customer","employee"]:
    dialog.evaluate("el=>el.close()")
    page.locator("[data-workspace-entry] button").nth(1).click()

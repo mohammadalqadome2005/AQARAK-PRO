@@ -47,6 +47,23 @@
   metrics.forEach(([k,v])=>c.append(node('p',k+': '+M(v))));
   group(c,[['CSV',()=>download(new Blob([aqExportCSV(d)],{type:'text/csv;charset=utf-8'}),'aqarak-portfolio.csv')],['Excel',()=>download(aqExportXLSX(d),'aqarak-portfolio.xlsx')],[T('طباعة / PDF','Print / PDF'),()=>aqExportPrint(d)]]);
  }
+ function calendarAndKpis(data,host,role){
+  const contracts=data.report.contracts.filter(c=>!c.archived_at),today=new Date().toISOString().slice(0,10),entries=contracts.flatMap(c=>c.installments.map(i=>({...i,title:c.title,project_id:c.project_id,contract:c.id})));
+  const total=entries.reduce((s,i)=>s+n(i.amount),0),paid=entries.reduce((s,i)=>s+n(i.paid),0),due=entries.filter(i=>i.due_date<today).reduce((s,i)=>s+n(i.amount),0),late=entries.filter(i=>i.due_date<today).reduce((s,i)=>s+Math.max(0,n(i.amount)-n(i.paid)),0);
+  const k=card(host,T('مؤشرات الأداء','Performance indicators'),T('العقود غير المؤرشفة فقط','Non-archived contracts only'));
+  const pct=(a,b)=>b?(100*a/b).toFixed(1)+'%':'—';
+  const complete=contracts.filter(c=>c.installments.every(i=>n(i.paid)>=n(i.amount))).length;
+  for(const line of [T('العقود مكتملة السداد','Fully paid contracts')+': '+complete,T('العقود غير مكتملة السداد','Unpaid or partly paid contracts')+': '+(contracts.length-complete),T('نسبة التحصيل','Collection rate')+': '+pct(paid,total),T('نسبة المبالغ المتأخرة من المستحقات','Overdue share of past-due installments')+': '+pct(late,due)])k.append(node('p',line));
+  const c=card(host,T('تقويم الأقساط','Installment calendar'));const month=node('input');month.type='month';month.value=today.slice(0,7);month.setAttribute('aria-label',T('الشهر','Month'));const project=node('select');project.setAttribute('aria-label',T('المشروع','Project'));project.append(new Option(T('كل المشاريع','All projects'),''));for(const p of data.projects)project.append(new Option(p.name,p.id));const list=node('div');c.append(month,project,list);function render(){list.replaceChildren();const chosen=entries.filter(i=>i.due_date.startsWith(month.value)&&(!project.value||String(i.project_id)===project.value)).sort((a,b)=>a.due_date.localeCompare(b.due_date));for(const i of chosen)list.append(node('p',i.due_date+' · '+i.title+' · '+M((n(i.amount)-n(i.paid))/1000)+' · '+(n(i.paid)>=n(i.amount)?T('مدفوع','Paid'):i.due_date<today?T('متأخر','Overdue'):T('مستحق','Due'))));if(!chosen.length)list.append(node('p',T('لا أقساط في هذه الفترة.','No installments in this period.')))}month.onchange=project.onchange=render;render();
+  const receipts=[...data.report.contracts.flatMap(c=>c.installments.flatMap(i=>i.receipts.map(r=>({...r,title:c.title,source:T('عقد','Contract'),project_id:c.project_id})))),...data.report.independent_investments.flatMap(i=>i.receipts.map(r=>({...r,title:i.title,source:T('استثمار مستقل','Independent investment'),project_id:i.project_id})))];
+  const r=card(host,T('تحصيل شهري وسنوي','Monthly and annual collection'));const year=node('input');year.type='number';year.min='2000';year.max='2100';year.value=today.slice(0,4);year.setAttribute('aria-label',T('السنة','Year'));const filter=node('select');filter.setAttribute('aria-label',T('المشروع','Project'));filter.append(new Option(T('كل المشاريع','All projects'),''));for(const p of data.projects)filter.append(new Option(p.name,p.id));const graph=node('div');r.append(year,filter,graph);
+  function values(){return receipts.filter(x=>x.recorded_at.startsWith(year.value+'-')&&(!filter.value||String(x.project_id)===filter.value))}
+  function months(){graph.replaceChildren();const vals=values(),sums=Array.from({length:12},(_,i)=>vals.filter(x=>Number(x.recorded_at.slice(5,7))===i+1).reduce((s,x)=>s+n(x.amount),0));graph.append(node('p',T('إجمالي السنة','Annual collection')+' · '+M(sums.reduce((s,v)=>s+v,0)/1000)));const max=Math.max(1,...sums);sums.forEach((v,i)=>{const row=node('div');row.append(node('span',String(i+1).padStart(2,'0')+' · '+M(v/1000)));const bar=node('progress');bar.max=max;bar.value=v;bar.setAttribute('aria-label',String(i+1));bar.style.width='100%';row.append(bar);graph.append(row)})}
+  year.onchange=filter.onchange=months;months();
+  function receiptExport(){const rows=values().map(x=>[x.recorded_at.slice(0,10),x.source,x.id,x.title,Number(x.amount)]),cols=[T('التاريخ','Date'),T('المصدر','Source'),T('رقم السند','Receipt ID'),T('العنوان','Title'),T('المبلغ JOD','Amount JOD')].map((label,i)=>({label,width:i===3?40:22,type:i===0?'date':i===4?'money':i===2?'integer':'text'}));return {kind:'report',lang:en()?'en':'ar',title:T('مقبوضات الفترة','Period receipts'),period:year.value,generated:today,columns:cols,rows,summary:[[T('المقبوضات','Receipts'),rows.reduce((s,x)=>s+n(x[4]),0)/1000,'JOD']]}}
+  group(r,[[T('CSV المقبوضات','Receipts CSV'),()=>download(new Blob([aqExportCSV(receiptExport())],{type:'text/csv;charset=utf-8'}),'aqarak-receipts.csv')],[T('Excel المقبوضات','Receipts Excel'),()=>download(aqExportXLSX(receiptExport()),'aqarak-receipts.xlsx')]]);
+  if(role!=='customer')for(const p of data.projects){const all=p.units.length,sold=p.units.filter(u=>u.status==='sold').length,rented=p.units.filter(u=>u.status==='rented').length;const box=card(k,p.name,T('نسبة البيع','Sold share')+': '+pct(sold,all)+' · '+T('نسبة التأجير','Rented share')+': '+pct(rented,all));box.append(node('p',T('الوحدات','Units')+': '+all))}
+ }
  function renderPanel(data,role){
   aqShow(title(),'<div id="aq-workspace-host"></div>');localizeModal();
   const host=document.getElementById('aq-workspace-host'),m=role==='manager',pay=m||role==='accountant';
@@ -66,6 +83,7 @@
   const portfolio=card(host,T('المحفظة الاستثمارية','Investment portfolio'));
   if(m)group(portfolio,[[T('استثمار جديد','New investment'),()=>portfolioCreate(data)]]);
   for(const i of data.investments){const c=card(portfolio,i.title,status(i.status)+' · '+M(i.commitment)+' · '+T('محصل','Collected')+' '+M(i.paid));
+   const progress=node('progress');progress.max=Math.max(1,n(i.commitment));progress.value=n(i.paid);progress.setAttribute('aria-label',T('تقدم السداد','Payment progress'));c.append(progress,node('span',(100*n(i.paid)/Math.max(1,n(i.commitment))).toFixed(1)+'%'));
    for(const r of i.receipts)c.append(node('p','#'+r.id+' · '+M(r.amount)+' · '+r.recorded_at.slice(0,10)));
    if(pay&&i.status==='active'&&!i.contract_id&&n(i.paid)<n(i.commitment))group(c,[[T('تسجيل مقبوض','Record receipt'),()=>payment(i)]]);
    if(m&&i.status==='active'){if(n(i.paid)===n(i.commitment))group(c,[[T('إكمال الاستثمار','Complete investment'),()=>update(status('completed'),'investment_status',{id:i.id,status:'completed'})]]);if(n(i.paid)===0&&!i.contract_id)group(c,[[T('إلغاء الاستثمار','Cancel investment'),()=>update(status('cancelled'),'investment_status',{id:i.id,status:'cancelled'})]])}
@@ -75,7 +93,7 @@
    if(m){group(k,[[T('إرفاق مستند','Attach document'),()=>upload('contract_id',c.id)]]);if(!c.archived_at&&c.installments.every(i=>n(i.paid)===0))group(k,[[T('تخصيص الأقساط','Customize installments'),()=>reschedule(c)]])}
    for(const d of data.documents.filter(x=>x.contract_id===c.id))group(k,[[d.filename+' ('+Math.ceil(d.bytes/1024)+' KiB)',()=>getDocument(d.id)]]);
   }
-  report(data,host);
+  report(data,host);calendarAndKpis(data,host,role);
  }
  async function open(){const user=current();if(!['manager','employee','accountant','customer'].includes(user?.role))return;try{const data=await aqCloud.workspaceRead();if(current()?.username===user.username&&current()?.role===user.role)renderPanel(data,user.role)}catch(error){if(current()?.username===user.username)aqShow(title(),'<p role="alert">'+e(error.message)+'</p>')}}
  window.AqWorkspace={open};
