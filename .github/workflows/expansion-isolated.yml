@@ -33,3 +33,16 @@ jobs:
         env:
           PGPASSWORD: fixture-only
         run: psql -h localhost -U postgres -d aqarak_expansion_test -v ON_ERROR_STOP=1 -f tests/expansion-phase1.sql
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/expansion-browser.py
+      - run: python tests/workspace_browser.py
+      - run: python tests/pwa_performance.py
